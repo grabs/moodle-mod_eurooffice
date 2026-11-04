@@ -288,7 +288,8 @@ class api {
      * @return bool Returns true if the document was successfully saved, false otherwise.
      */
     protected function save_document_to_moodle() {
-        // Get the download URL from the request data.
+        // Get the download URL from the request data
+        // and verify the origin of the url.
         $downloadurl = $this->requestdata['url'];
         $downloadurl = new \moodle_url($downloadurl);
         $euroofficeurl = new \moodle_url($this->mycfg->url);

@@ -107,14 +107,21 @@ class crypt {
      * @param int|false $userid The user ID to generate hash for (defaults to current user)
      * @return string The generated user hash
      */
-    public function get_userid($userid = false) {
+    public function get_userid_hash($userid = false) {
         global $USER, $DB;
 
         if (empty($userid)) {
             $userid = $USER->id;
         }
 
-        $user = $DB->get_record('user', ['id' => $userid], 'id, username, firstname, lastname, email');
+        // Get a minimal record of the user token to
+        // a) check the user exists and
+        // b) change the hash, if the profile is modified (using timemodified).
+        // This prevents the user picture loading from browser cache if it is changed.
+        if (!$user = $DB->get_record('user', ['id' => $userid], 'id, timemodified')) {
+            throw new \moodle_exception('invaliduserid');
+        }
+
         $hash = $this->get_hash((array) $user);
         return $hash;
     }

@@ -286,13 +286,7 @@ function eurooffice_get_coursemodule_info($coursemodule) {
 function mod_eurooffice_output_fragment_get_editor_config($args) {
     global $DB;
 
-    $contextid = $args['contextid'] ?? 0;
-
-    if (empty($contextid)) {
-        throw new \moodle_exception('Missing param "contextid"');
-    }
-
-    $context = \context::instance_by_id($contextid);
+    $context = $args['context'];
     if ($context->contextlevel !== CONTEXT_MODULE) {
         throw new \moodle_exception('Invalid context');
     }
@@ -314,19 +308,13 @@ function mod_eurooffice_output_fragment_get_editor_config($args) {
 function mod_eurooffice_output_fragment_get_user_infos($args) {
     global $DB;
 
-    $contextid = $args['contextid'] ?? 0;
-    $userids = $args['userids'] ?? 0;
-
-    if (empty($contextid)) {
-        throw new \moodle_exception('Missing param "contextid"');
-    }
-
-    $context = \context::instance_by_id($contextid);
+    $context = $args['context'];
     if ($context->contextlevel !== CONTEXT_MODULE) {
         throw new \moodle_exception('Invalid context');
     }
     $cm = $DB->get_record('course_modules', ['id' => $context->instanceid]);
 
+    $userids = $args['userids'] ?? 0;
     $userids = explode(',', $userids);
     if (empty($userids)) {
         return '';

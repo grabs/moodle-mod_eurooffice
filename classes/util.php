@@ -44,4 +44,20 @@ class util {
         }
         return $secret;
     }
+
+    /**
+     * Checks if the current user can view another user's profile.
+     * This is a wrapper method which can be used in Moodle 5.3 and earlier versions.
+     *
+     * @param \stdClass $user The user whose profile is being viewed
+     * @param \stdClass|null $course Optional course context to check permissions in
+     * @return bool True if the current user can view the profile, false otherwise
+     */
+    public static function user_can_view_profile(\stdClass $user, ?\stdClass $course = null): bool {
+        // Check whether the new method "\core\user::can_view_profile()" (introduced in Moodle 5.3) is available.
+        if (method_exists('\core\user', 'can_view_profile')) {
+            return \core\user::can_view_profile($user, $course);
+        }
+        return user_can_view_profile($user, $course);
+    }
 }
