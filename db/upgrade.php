@@ -29,5 +29,34 @@
  * @param string $oldversion the version we are upgrading from
  */
 function xmldb_eurooffice_upgrade($oldversion) {
+    global $DB;
+
+    $dbman = $DB->get_manager();
+
+    if ($oldversion < 2026110500) {
+        // Define table eurooffice_versions to be created.
+        $table = new xmldb_table('eurooffice_versions');
+
+        $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+        $table->add_field('contextid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+        $table->add_field('version', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+        $table->add_field('pathnamehash', XMLDB_TYPE_CHAR, '40', null, XMLDB_NOTNULL, null, null);
+        $table->add_field('userid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+        $table->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+
+        $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+
+        $table->add_index('contextversion', XMLDB_INDEX_UNIQUE, ['contextid', 'version']);
+        $table->add_index('pathnamehash', XMLDB_INDEX_NOTUNIQUE, ['pathnamehash']);
+
+        // Conditionally launch create table for eurooffice_versions.
+        if (!$dbman->table_exists($table)) {
+            $dbman->create_table($table);
+        }
+
+        // Eurooffice savepoint reached.
+        upgrade_mod_savepoint(true, 2026110500, 'eurooffice');
+    }
+
     return true;
 }

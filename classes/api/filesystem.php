@@ -33,6 +33,10 @@ class filesystem {
      * The filearea use for stored_file objects.
      */
     public const FILEAREA_INITIAL = 'initial';
+    /**
+     * The filearea used to store the document versions for the version history.
+     */
+    public const FILEAREA_VERSIONS = 'versions';
 
     /** Define the eurooffice initialfiletype for individual files */
     public const FILETYPE_UPLOAD = 'upload';
@@ -188,7 +192,13 @@ class filesystem {
             'filepath'  => '/',
         ];
         $fs->delete_area_files($context->id, 'mod_eurooffice', static::FILEAREA);
-        return $fs->create_file_from_storedfile($filerec, $file);
+        $document = $fs->create_file_from_storedfile($filerec, $file);
+
+        // Store the initial document as the first version of the version history.
+        if ($document) {
+            \mod_eurooffice\api\history::store_file_as_version($document);
+        }
+        return $document;
     }
 
     /**

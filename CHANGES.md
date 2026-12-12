@@ -4,6 +4,10 @@ moodle-mod_eurooffice
 Changes
 -------
 
+### v1.1.0
+
+* Feature: Document version history. Every save stores a new version in Moodle, the version history side panel in the editor lists all versions and any version can be restored.
+
 ### v1.0.2
 
 * Fix: Keep user profile data out of readable image tokens (#8)

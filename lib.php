@@ -323,3 +323,42 @@ function mod_eurooffice_output_fragment_get_user_infos($args) {
 
     return json_encode($userinfo->get_infos());
 }
+
+/**
+ * Get the version history of the document as json by using an html fragment.
+ * This data is used by the editor to show the version history side panel.
+ *
+ * @param  mixed  $args an array or object with context and parameters needed to get the data
+ * @return string The html fragment we want to use by ajax
+ */
+function mod_eurooffice_output_fragment_get_history($args) {
+    $context = $args['context'];
+    if ($context->contextlevel !== CONTEXT_MODULE) {
+        throw new \moodle_exception('Invalid context');
+    }
+    require_capability('mod/eurooffice:view', $context);
+
+    return json_encode(\mod_eurooffice\api\history::get_history_data($context));
+}
+
+/**
+ * Restore a version of the document as the current document.
+ * Returns the updated version history as json by using an html fragment.
+ *
+ * @param  mixed  $args an array or object with context and parameters needed to get the data
+ * @return string The html fragment we want to use by ajax
+ */
+function mod_eurooffice_output_fragment_restore_version($args) {
+    $context = $args['context'];
+    if ($context->contextlevel !== CONTEXT_MODULE) {
+        throw new \moodle_exception('Invalid context');
+    }
+    require_capability('mod/eurooffice:edit', $context);
+
+    $version = (int) ($args['version'] ?? 0);
+    if ($version <= 0) {
+        throw new \moodle_exception('versionnotfound', 'mod_eurooffice');
+    }
+
+    return json_encode(\mod_eurooffice\api\history::restore_version($context, $version));
+}

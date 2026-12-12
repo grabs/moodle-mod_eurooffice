@@ -47,6 +47,8 @@ class api {
 
     /** Get file action */
     public const ACTION_GETFILE = 'getfile';
+    /** Get version file action */
+    public const ACTION_GETVERSION = 'getversion';
     /** Document actions */
     public const ACTION_DOCUMENTACTION = 'documentaction';
 
@@ -226,6 +228,11 @@ class api {
             $this->send_document();
         }
 
+        // Handle version file retrieval requests by sending the requested document version.
+        if ($this->action == static::ACTION_GETVERSION) {
+            $this->send_version_document();
+        }
+
         // Process document action requests if valid parameters are provided.
         if ($this->action == static::ACTION_DOCUMENTACTION) {
             if ($this->requestdata === null) {
@@ -351,8 +358,10 @@ class api {
             // Delete the existing file before creating a new one with updated content.
             $file->delete();
 
-            if ($fs->create_file_from_pathname($filerec, $tempfile)) {
+            if ($newfile = $fs->create_file_from_pathname($filerec, $tempfile)) {
                 unlink($tempfile);
+                // Store the saved content as a new version in the version history.
+                history::store_file_as_version($newfile, $this->userid);
                 return true;
             }
         }
@@ -385,6 +394,37 @@ class api {
         );
 
         if ($canedit) {
+            send_stored_file($file, null, 0, true);
+        }
+    }
+
+    /**
+     * Sends a stored document version file to the client.
+     *
+     * The version file is retrieved using the pathname hash stored in the token
+     * content. Any user who is allowed to view the module can download a version,
+     * restoring a version still requires the edit capability and is handled
+     * through the restore fragment callback.
+     *
+     * @throws \file_exception If the file cannot be found
+     */
+    protected function send_version_document() {
+        $context = \context::instance_by_id($this->tokencontent->contextid);
+        $fs = get_file_storage();
+        if (!$file = $fs->get_file_by_hash($this->tokencontent->pathnamehash)) {
+            send_file_not_found();
+        }
+
+        // The version file must live in the versions filearea of the same context.
+        if (
+            $file->get_contextid() != $this->tokencontent->contextid
+            || $file->get_filearea() != filesystem::FILEAREA_VERSIONS
+        ) {
+            send_file_not_found();
+        }
+
+        $canview = has_capability('mod/eurooffice:view', $context, $this->userid);
+        if ($canview) {
             send_stored_file($file, null, 0, true);
         }
     }

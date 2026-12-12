@@ -60,6 +60,10 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
                 'LastModifiedTime' => 'privacy:metadata:eurooffice_extsystem:lastmodified',
                 'FileContent'      => 'privacy:metadata:eurooffice_extsystem:filecontent',
         ], 'privacy:metadata:eurooffice_extsystem');
+        $collection->add_database_table('eurooffice_versions', [
+                'userid'      => 'privacy:metadata:eurooffice_versions:userid',
+                'timecreated' => 'privacy:metadata:eurooffice_versions:timecreated',
+        ], 'privacy:metadata:eurooffice_versions');
 
         return $collection;
     }

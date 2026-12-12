@@ -52,6 +52,7 @@ export async function init(contextid, cmid, courseUrl) {
 
     const configLoader = await import('mod_eurooffice/configloader');
     const userInfoLoader = await import('mod_eurooffice/userinfoloader');
+    const historyLoader = await import('mod_eurooffice/historyloader');
     const str = await import('core/str');
     const editorConfig = await configLoader.getEditorConfig(contextid);
 
@@ -98,8 +99,60 @@ export async function init(contextid, cmid, courseUrl) {
         });
     }
 
+    /**
+     * Load the version history from Moodle and show it in the side panel of the editor.
+     */
+    async function onRequestHistory() {
+        const historyData = await historyLoader.getHistory(contextid);
+        docEditor.refreshHistory(historyData);
+    }
+
+    /**
+     * Provide the data of a single version to the editor when it is selected in the history panel.
+     * @param {Object} event
+     */
+    async function onRequestHistoryData(event) {
+        const version = event.data;
+        const historyData = await historyLoader.getHistory(contextid);
+        const entry = historyData.history.find((item) => item.version === version);
+        if (!entry) {
+            return;
+        }
+        docEditor.setHistoryData({
+            fileType: docconfig.document.fileType,
+            key: entry.key,
+            url: entry.url,
+            version: entry.version,
+            token: entry.token
+        });
+    }
+
+    /**
+     * Restore a version from the history panel as the current document.
+     * @param {Object} event
+     */
+    async function onRequestRestore(event) {
+        const version = event.data.version;
+        const historyData = await historyLoader.restoreVersion(contextid, version);
+        docEditor.refreshHistory(historyData);
+    }
+
+    /**
+     * The history side panel was closed, nothing to clean up.
+     */
+    function onRequestHistoryClose() {
+        return;
+    }
+
     let docconfig = editorConfig.config;
-    docconfig.events = {onRequestClose, onRequestUsers};
+    docconfig.events = {
+        onRequestClose,
+        onRequestUsers,
+        onRequestHistory,
+        onRequestHistoryData,
+        onRequestRestore,
+        onRequestHistoryClose,
+    };
     if (window.hasOwnProperty('DocsAPI')) {
         docEditor = new window.DocsAPI.DocEditor('eurooffice-editor-' + cmid, docconfig);
     }
