@@ -44,7 +44,7 @@ class backup_eurooffice_activity_structure_step extends backup_activity_structur
                 'initialfiletype',
                 'timecreated',
                 'timemodified',
-                'changecount',
+                'resetcount',
             ]
         );
 

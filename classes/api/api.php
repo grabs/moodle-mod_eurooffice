@@ -224,7 +224,7 @@ class api {
      */
     public function handle_request() {
         // Reject requests with tokens issued before the last version restore.
-        // The changecount is part of the token and is incremented on every restore,
+        // The resetcount is part of the token and is incremented on every restore,
         // so editors working on a restored version have to reload the document.
         if (!$this->token_is_current()) {
             $this->send_response(new json_response(['error' => 1], 500));
@@ -358,7 +358,8 @@ class api {
                 'itemid'      => $file->get_itemid(),
                 'filename'    => $file->get_filename(),
                 'filepath'    => $file->get_filepath(),
-                'userid'      => $file->get_userid(),
+                // 'userid'      => $file->get_userid(),
+                'userid'      => $this->userid,
                 'timecreated' => $file->get_timecreated(),
             ];
 
@@ -411,16 +412,16 @@ class api {
     /**
      * Checks whether the token is still current for the document it refers to.
      *
-     * Tokens issued before a version restore are invalid, because the changecount
+     * Tokens issued before a version restore are invalid, because the resetcount
      * of the instance is incremented on every restore and is part of the token.
-     * Tokens without a changecount (e.g. legacy tokens) are always accepted.
+     * Tokens without a resetcount (e.g. legacy tokens) are always accepted.
      *
      * @return bool
      */
     protected function token_is_current(): bool {
         global $DB;
 
-        if (!isset($this->tokencontent->changecount)) {
+        if (!isset($this->tokencontent->resetcount)) {
             return true;
         }
         $cmid = \context::instance_by_id($this->tokencontent->contextid)->instanceid;
@@ -428,8 +429,8 @@ class api {
         if ($instanceid <= 0) {
             return false;
         }
-        $current = (int) $DB->get_field('eurooffice', 'changecount', ['id' => $instanceid]);
-        return (int) $this->tokencontent->changecount === $current;
+        $current = (int) $DB->get_field('eurooffice', 'resetcount', ['id' => $instanceid]);
+        return (int) $this->tokencontent->resetcount === $current;
     }
 
     /**

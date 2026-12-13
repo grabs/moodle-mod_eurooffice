@@ -199,7 +199,7 @@ class history {
                 'userid'       => $USER->id,
                 'contextid'    => $context->id,
                 'pathnamehash' => $version->pathnamehash,
-                'changecount'  => static::get_changecount(static::get_instanceid($context)),
+                'resetcount'  => static::get_resetcount(static::get_instanceid($context)),
             ]);
             $versionurl = new \moodle_url('/mod/eurooffice/callback.php', [
                 'action' => 'getversion',
@@ -234,27 +234,27 @@ class history {
     }
 
     /**
-     * Get the current changecount of the given eurooffice instance.
+     * Get the current resetcount of the given eurooffice instance.
      *
-     * The changecount is incremented on every version restore and is part of the
+     * The resetcount is incremented on every version restore and is part of the
      * access tokens, so that tokens issued before a restore become invalid afterwards.
      *
      * @param int $instanceid The id of the eurooffice instance
      * @return int
      */
-    public static function get_changecount(int $instanceid): int {
+    public static function get_resetcount(int $instanceid): int {
         global $DB;
-        return (int) $DB->get_field('eurooffice', 'changecount', ['id' => $instanceid]);
+        return (int) $DB->get_field('eurooffice', 'resetcount', ['id' => $instanceid]);
     }
 
     /**
-     * Increment the changecount of the given eurooffice instance.
+     * Increment the resetcount of the given eurooffice instance.
      *
      * @param int $instanceid The id of the eurooffice instance
      */
-    protected static function increment_changecount(int $instanceid): void {
+    protected static function increment_resetcount(int $instanceid): void {
         global $DB;
-        $DB->set_field('eurooffice', 'changecount', static::get_changecount($instanceid) + 1, ['id' => $instanceid]);
+        $DB->set_field('eurooffice', 'resetcount', static::get_resetcount($instanceid) + 1, ['id' => $instanceid]);
     }
 
     /**
@@ -277,7 +277,7 @@ class history {
 
         // Invalidate all access tokens issued before the restore, so other editors
         // cannot overwrite the restored version and have to reload the document.
-        static::increment_changecount($instanceid);
+        static::increment_resetcount($instanceid);
 
         return $result;
     }

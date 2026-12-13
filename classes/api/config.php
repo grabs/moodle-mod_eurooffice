@@ -113,15 +113,15 @@ class config {
 
         // Get the file we want to edit.
         $filename = $this->file->get_filename();
-        // The changecount is part of the token, so that tokens issued before a version
+        // The resetcount is part of the token, so that tokens issued before a version
         // restore become invalid after the restore (the counter is incremented then).
-        $changecount = (int) $DB->get_field('eurooffice', 'changecount', ['id' => $this->cm->instance]);
+        $resetcount = (int) $DB->get_field('eurooffice', 'resetcount', ['id' => $this->cm->instance]);
         // Download identifier. Used by the document server, which want to load the document for processing.
         $filetokenparts = [
             'userid' => $USER->id,
             'contextid' => $this->context->id,
             'pathnamehash' => $this->file->get_pathnamehash(),
-            'changecount' => $changecount,
+            'resetcount' => $resetcount,
         ];
         $filetoken = $this->crypt->get_hash($filetokenparts);
         $callbackurl = new \moodle_url('/mod/eurooffice/callback.php', ['token' => $filetoken]);
@@ -134,8 +134,12 @@ class config {
         $document['url'] = $documenturl->out(false);
         $document['fileType'] = $filetype;
         $document['title'] = $filename;
-        $document['key'] = $this->get_file_identifier(); // A unique identifier which changes after content changes.
+        $document['key'] = $this->get_file_identifier() . '_' . $resetcount; // A unique identifier which changes after reset.
         $document['permissions'] = $this->get_permissions();
+        $document['referenceData'] = [
+            'fileKey' => $this->get_file_identifier() . '_' . $resetcount, // A unique identifier.
+            'instanceId' => util::site_secret(),
+        ];
 
         // Set up configuration for the document editor.
         $editorconfig = [];
@@ -243,12 +247,15 @@ class config {
 
     /**
      * Get an identifier for the file.
-     * This identifier must be unique and it should only change if the file content has been changed.
-     * So the simplest way is to combine the pathnamehash and the contenthash.
+     * This identifier is used as document key by the document server to group
+     * collaborative editing sessions. It must stay stable for the lifetime of a
+     * file, otherwise sessions opened after a save (with a new contenthash) would
+     * be treated as a different document and users would no longer see each other.
+     * The pathnamehash is unique per file and does not change when the content changes.
      *
      * @return string
      */
     protected function get_file_identifier() {
-        return $this->file->get_pathnamehash() . $this->file->get_contenthash();
+        return $this->file->get_pathnamehash();
     }
 }

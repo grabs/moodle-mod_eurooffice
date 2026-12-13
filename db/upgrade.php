@@ -90,9 +90,9 @@ function xmldb_eurooffice_upgrade($oldversion) {
     }
 
     if ($oldversion < 2026110700) {
-        // Add the changecount field to the eurooffice table.
+        // Add the resetcount field to the eurooffice table.
         $table = new xmldb_table('eurooffice');
-        $field = new xmldb_field('changecount', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0', 'timemodified');
+        $field = new xmldb_field('resetcount', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0', 'timemodified');
         if (!$dbman->field_exists($table, $field)) {
             $dbman->add_field($table, $field);
         }
