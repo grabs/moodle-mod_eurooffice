@@ -106,18 +106,22 @@ class config {
      * All elements must be convertable to json.
      *
      * @throws \moodle_exception
-     * @return array{api: string, config: array}
+     * @return array{api: string, config: array, canmanagehistory: bool}
      */
     public function get_config() {
-        global $USER;
+        global $DB, $USER;
 
         // Get the file we want to edit.
         $filename = $this->file->get_filename();
+        // The changecount is part of the token, so that tokens issued before a version
+        // restore become invalid after the restore (the counter is incremented then).
+        $changecount = (int) $DB->get_field('eurooffice', 'changecount', ['id' => $this->cm->instance]);
         // Download identifier. Used by the document server, which want to load the document for processing.
         $filetokenparts = [
             'userid' => $USER->id,
             'contextid' => $this->context->id,
             'pathnamehash' => $this->file->get_pathnamehash(),
+            'changecount' => $changecount,
         ];
         $filetoken = $this->crypt->get_hash($filetokenparts);
         $callbackurl = new \moodle_url('/mod/eurooffice/callback.php', ['token' => $filetoken]);
@@ -202,6 +206,8 @@ class config {
         return [
             'config' => $config,
             'api' => $this->get_api_url(),
+            // Whether the current user may see and restore the version history.
+            'canmanagehistory' => has_capability('mod/eurooffice:addinstance', $this->context),
         ];
     }
 

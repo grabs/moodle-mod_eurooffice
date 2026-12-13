@@ -130,6 +130,9 @@ function eurooffice_delete_instance($id) {
     $cm = get_coursemodule_from_instance('eurooffice', $id);
     \core_completion\api::update_completion_date_event($cm->id, 'eurooffice', $id, null);
 
+    // Delete all document versions of this instance, including the database entries.
+    \mod_eurooffice\api\history::delete_all_versions((int) $eurooffice->id);
+
     $DB->delete_records('eurooffice', ['id' => $eurooffice->id]);
 
     return true;
@@ -336,7 +339,7 @@ function mod_eurooffice_output_fragment_get_history($args) {
     if ($context->contextlevel !== CONTEXT_MODULE) {
         throw new \moodle_exception('Invalid context');
     }
-    require_capability('mod/eurooffice:view', $context);
+    require_capability('mod/eurooffice:addinstance', $context);
 
     return json_encode(\mod_eurooffice\api\history::get_history_data($context));
 }
@@ -353,7 +356,7 @@ function mod_eurooffice_output_fragment_restore_version($args) {
     if ($context->contextlevel !== CONTEXT_MODULE) {
         throw new \moodle_exception('Invalid context');
     }
-    require_capability('mod/eurooffice:edit', $context);
+    require_capability('mod/eurooffice:addinstance', $context);
 
     $version = (int) ($args['version'] ?? 0);
     if ($version <= 0) {

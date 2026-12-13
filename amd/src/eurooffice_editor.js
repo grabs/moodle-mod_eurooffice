@@ -138,21 +138,37 @@ export async function init(contextid, cmid, courseUrl) {
     }
 
     /**
-     * The history side panel was closed, nothing to clean up.
+     * The history side panel was closed.
+     * Reinitialize the editor in editing mode with a fresh config,
+     * so the panel closes and the current document version is shown again.
      */
-    function onRequestHistoryClose() {
-        return;
+    async function onRequestHistoryClose() {
+        const freshConfig = await configLoader.getEditorConfig(contextid);
+        docconfig = freshConfig.config;
+        docconfig.events = {
+            onRequestClose,
+            onRequestUsers,
+            onRequestHistory,
+            onRequestHistoryData,
+            onRequestRestore,
+            onRequestHistoryClose,
+        };
+        docEditor.destroyEditor();
+        docEditor = new window.DocsAPI.DocEditor('eurooffice-editor-' + cmid, docconfig);
     }
 
     let docconfig = editorConfig.config;
     docconfig.events = {
         onRequestClose,
         onRequestUsers,
-        onRequestHistory,
-        onRequestHistoryData,
-        onRequestRestore,
-        onRequestHistoryClose,
     };
+    // Only users with the addinstance capability may see and restore the version history.
+    if (editorConfig.canmanagehistory) {
+        docconfig.events.onRequestHistory = onRequestHistory;
+        docconfig.events.onRequestHistoryData = onRequestHistoryData;
+        docconfig.events.onRequestRestore = onRequestRestore;
+        docconfig.events.onRequestHistoryClose = onRequestHistoryClose;
+    }
     if (window.hasOwnProperty('DocsAPI')) {
         docEditor = new window.DocsAPI.DocEditor('eurooffice-editor-' + cmid, docconfig);
     }

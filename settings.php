@@ -75,4 +75,14 @@ if ($hassiteconfig) {
             filesystem::format_menu()
         )
     );
+
+    $settings->add(
+        new admin_setting_configtext(
+            'mod_eurooffice/maxversions',
+            get_string('maxversions', 'mod_eurooffice'),
+            get_string('maxversions_help', 'mod_eurooffice'),
+            0,
+            PARAM_INT
+        )
+    );
 }

@@ -14,6 +14,7 @@
         <FIELD NAME="initialfiletype" TYPE="char" LENGTH="255" NOTNULL="true" DEFAULT="upload" SEQUENCE="false"/>
         <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
         <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="changecount" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Incremented on every version restore, used to invalidate old access tokens"/>
       </FIELDS>
       <KEYS>
         <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
@@ -25,7 +26,7 @@
     <TABLE NAME="eurooffice_versions" COMMENT="Stores the versions of eurooffice documents for the version history">
       <FIELDS>
         <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
-        <FIELD NAME="contextid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="instanceid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Id of the eurooffice instance (mod_eurooffice) this version belongs to"/>
         <FIELD NAME="version" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
         <FIELD NAME="pathnamehash" TYPE="char" LENGTH="40" NOTNULL="true" SEQUENCE="false" COMMENT="Pathnamehash of the stored version file in the versions filearea"/>
         <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
@@ -35,7 +36,7 @@
         <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
       </KEYS>
       <INDEXES>
-        <INDEX NAME="contextversion" UNIQUE="true" FIELDS="contextid, version"/>
+        <INDEX NAME="instanceversion" UNIQUE="true" FIELDS="instanceid, version"/>
         <INDEX NAME="pathnamehash" UNIQUE="false" FIELDS="pathnamehash"/>
       </INDEXES>
     </TABLE>

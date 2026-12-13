@@ -154,6 +154,7 @@ class filesystem {
      * @return \stored_file
      */
     public static function store_file_from_initial(int $cmid) {
+        global $DB;
         $context = \context_module::instance($cmid);
         $fs    = get_file_storage();
 
@@ -167,6 +168,7 @@ class filesystem {
             false // Param includedirs.
         );
         if ($file = reset($files)) {
+            static::ensure_initial_version($context, $file);
             return $file;
         }
 
@@ -196,9 +198,32 @@ class filesystem {
 
         // Store the initial document as the first version of the version history.
         if ($document) {
-            \mod_eurooffice\api\history::store_file_as_version($document);
+            static::ensure_initial_version($context, $document);
         }
         return $document;
+    }
+
+    /**
+     * Store the given document as the initial version (version 1) of the version history,
+     * if no version exists yet for the instance.
+     *
+     * During activity creation the eurooffice record does not exist yet and the course
+     * module instance id is still 0, so nothing is stored then. The initial version is
+     * created on the first regular view of the activity instead.
+     *
+     * @param \context $context The course module context
+     * @param \stored_file $file The document file
+     */
+    protected static function ensure_initial_version(\context $context, \stored_file $file): void {
+        global $DB;
+
+        $instanceid = (int) $DB->get_field('course_modules', 'instance', ['id' => $context->instanceid]);
+        if ($instanceid <= 0) {
+            return;
+        }
+        if (!history::get_versions($instanceid)) {
+            history::store_file_as_version($file);
+        }
     }
 
     /**

@@ -26,7 +26,7 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'mod_eurooffice';
-$plugin->version = 2026110500;
+$plugin->version = 2026110700;
 $plugin->release = 'v1.1.0';
 $plugin->requires = 2025041407;
 $plugin->maturity = MATURITY_BETA;

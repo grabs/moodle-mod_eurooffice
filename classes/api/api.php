@@ -223,6 +223,13 @@ class api {
      * parameters are missing.
      */
     public function handle_request() {
+        // Reject requests with tokens issued before the last version restore.
+        // The changecount is part of the token and is incremented on every restore,
+        // so editors working on a restored version have to reload the document.
+        if (!$this->token_is_current()) {
+            $this->send_response(new json_response(['error' => 1], 500));
+        }
+
         // Handle file retrieval requests by sending the requested document.
         if ($this->action == static::ACTION_GETFILE) {
             $this->send_document();
@@ -360,8 +367,11 @@ class api {
 
             if ($newfile = $fs->create_file_from_pathname($filerec, $tempfile)) {
                 unlink($tempfile);
-                // Store the saved content as a new version in the version history.
-                history::store_file_as_version($newfile, $this->userid);
+                // Store the saved content as a new version in the version history,
+                // but only if the content actually changed to avoid duplicate versions.
+                if ($newfile->get_contenthash() !== $file->get_contenthash()) {
+                    history::store_file_as_version($newfile, $this->userid);
+                }
                 return true;
             }
         }
@@ -399,12 +409,34 @@ class api {
     }
 
     /**
+     * Checks whether the token is still current for the document it refers to.
+     *
+     * Tokens issued before a version restore are invalid, because the changecount
+     * of the instance is incremented on every restore and is part of the token.
+     * Tokens without a changecount (e.g. legacy tokens) are always accepted.
+     *
+     * @return bool
+     */
+    protected function token_is_current(): bool {
+        global $DB;
+
+        if (!isset($this->tokencontent->changecount)) {
+            return true;
+        }
+        $cmid = \context::instance_by_id($this->tokencontent->contextid)->instanceid;
+        $instanceid = (int) $DB->get_field('course_modules', 'instance', ['id' => $cmid]);
+        if ($instanceid <= 0) {
+            return false;
+        }
+        $current = (int) $DB->get_field('eurooffice', 'changecount', ['id' => $instanceid]);
+        return (int) $this->tokencontent->changecount === $current;
+    }
+
+    /**
      * Sends a stored document version file to the client.
      *
      * The version file is retrieved using the pathname hash stored in the token
-     * content. Any user who is allowed to view the module can download a version,
-     * restoring a version still requires the edit capability and is handled
-     * through the restore fragment callback.
+     * content. Viewing and restoring versions requires the addinstance capability.
      *
      * @throws \file_exception If the file cannot be found
      */
@@ -423,7 +455,7 @@ class api {
             send_file_not_found();
         }
 
-        $canview = has_capability('mod/eurooffice:view', $context, $this->userid);
+        $canview = has_capability('mod/eurooffice:addinstance', $context, $this->userid);
         if ($canview) {
             send_stored_file($file, null, 0, true);
         }

@@ -58,5 +58,48 @@ function xmldb_eurooffice_upgrade($oldversion) {
         upgrade_mod_savepoint(true, 2026110500, 'eurooffice');
     }
 
+    if ($oldversion < 2026110600) {
+        $table = new xmldb_table('eurooffice_versions');
+        $field = new xmldb_field('contextid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null, 'id');
+
+        // Migrate the eurooffice_versions table from context binding to instance binding:
+        // convert the stored context ids to the id of the eurooffice instance.
+        if ($dbman->field_exists($table, $field)) {
+            $sql = "UPDATE {eurooffice_versions} ev
+                       SET contextid = (SELECT cm.instance
+                                          FROM {context} ctx
+                                          JOIN {course_modules} cm ON cm.id = ctx.instanceid
+                                         WHERE ctx.id = ev.contextid
+                                           AND ctx.contextlevel = :contextlevel)";
+            $DB->execute($sql, ['contextlevel' => CONTEXT_MODULE]);
+
+            $dbman->drop_index($table, new xmldb_index('contextversion', XMLDB_INDEX_UNIQUE, ['contextid', 'version']));
+
+            // Rename the field contextid to instanceid.
+            $dbman->rename_field($table, $field, 'instanceid');
+        }
+
+        // Add the new index on instanceid and version.
+        $index = new xmldb_index('instanceversion', XMLDB_INDEX_UNIQUE, ['instanceid', 'version']);
+        if (!$dbman->index_exists($table, $index)) {
+            $dbman->add_index($table, $index);
+        }
+
+        // Eurooffice savepoint reached.
+        upgrade_mod_savepoint(true, 2026110600, 'eurooffice');
+    }
+
+    if ($oldversion < 2026110700) {
+        // Add the changecount field to the eurooffice table.
+        $table = new xmldb_table('eurooffice');
+        $field = new xmldb_field('changecount', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0', 'timemodified');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+
+        // Eurooffice savepoint reached.
+        upgrade_mod_savepoint(true, 2026110700, 'eurooffice');
+    }
+
     return true;
 }
