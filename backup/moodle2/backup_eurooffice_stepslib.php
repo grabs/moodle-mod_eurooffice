@@ -30,6 +30,9 @@ class backup_eurooffice_activity_structure_step extends backup_activity_structur
      * @return backup_nested_element
      */
     protected function define_structure() {
+        // To know if we are including userinfo.
+        $userinfo = $this->get_setting_value('userinfo');
+
         // Define each element separated.
         $eurooffice = new backup_nested_element(
             'eurooffice',
@@ -41,8 +44,22 @@ class backup_eurooffice_activity_structure_step extends backup_activity_structur
                 'initialfiletype',
                 'timecreated',
                 'timemodified',
+                'changecount',
             ]
         );
+
+        if ($userinfo) {
+            // The document versions of the version history.
+            $versions = new backup_nested_element('versions');
+            $version = new backup_nested_element(
+                'version',
+                ['id'],
+                ['version', 'pathnamehash', 'userid', 'timecreated']
+            );
+            $versions->add_child($version);
+            $version->set_source_table('eurooffice_versions', ['instanceid' => backup::VAR_ACTIVITYID]);
+            $eurooffice->add_child($versions);
+        }
 
         // Define sources.
         $eurooffice->set_source_table('eurooffice', ['id' => backup::VAR_ACTIVITYID]);
@@ -50,6 +67,11 @@ class backup_eurooffice_activity_structure_step extends backup_activity_structur
         // Define file annotations.
         $eurooffice->annotate_files('mod_eurooffice', 'intro', null); // This file area hasn't itemid.
         $eurooffice->annotate_files('mod_eurooffice', filesystem::FILEAREA_INITIAL, null);
+        $eurooffice->annotate_files('mod_eurooffice', filesystem::FILEAREA, null);
+
+        if ($userinfo) {
+            $eurooffice->annotate_files('mod_eurooffice', filesystem::FILEAREA_VERSIONS, null);
+        }
 
         // Return the root element (eurooffice), wrapped into standard activity structure.
         return $this->prepare_activity_structure($eurooffice);

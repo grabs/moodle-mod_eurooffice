@@ -84,11 +84,17 @@ class history {
         ];
         $versionfile = $fs->create_file_from_storedfile($filerec, $file);
 
+        // Fall back to the file owner and then to the current user, so that
+        // the version never ends up with userid 0 (e.g. in callback requests
+        // without a logged-in session).
+        if (empty($userid)) {
+            $userid = $file->get_userid() ?: ($USER->id ?? 0);
+        }
         $DB->insert_record('eurooffice_versions', (object) [
             'instanceid'   => $instanceid,
             'version'      => $version,
             'pathnamehash' => $versionfile->get_pathnamehash(),
-            'userid'       => $userid ?? $USER->id,
+            'userid'       => (int) $userid,
             'timecreated'  => time(),
         ]);
 

@@ -83,6 +83,10 @@ class userinfo {
         // Process each user ID to gather information.
         foreach ($this->userids as $userid) {
             $user = \core_user::get_user($userid);
+            // Skip users that do not exist anymore (e.g. deleted users referenced by old versions).
+            if (!$user) {
+                continue;
+            }
             // Check if the current user has permission to view this profile and so the userpicture.
             if (util::user_can_view_profile($user, $this->course)) {
                 // Generate a secure URL for the user's profile picture.

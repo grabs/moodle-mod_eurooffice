@@ -35,9 +35,29 @@ class restore_eurooffice_activity_structure_step extends restore_activity_struct
         $userinfo = $this->get_setting_value('userinfo');
 
         $paths[] = new restore_path_element('eurooffice', '/activity/eurooffice');
+        if ($userinfo) {
+            $paths[] = new restore_path_element('eurooffice_version', '/activity/eurooffice/versions/version');
+        }
 
         // Return the paths wrapped into standard activity structure.
         return $this->prepare_activity_structure($paths);
+    }
+
+    /**
+     * Process a eurooffice version record of the version history.
+     *
+     * @param  object $data The data in object form
+     * @return void
+     */
+    protected function process_eurooffice_version($data) {
+        global $DB;
+
+        $data = (object) $data;
+        $data->instanceid = $this->get_new_parentid('eurooffice');
+        $data->timecreated = $this->apply_date_offset($data->timecreated);
+        $data->userid = $this->get_mappingid('user', $data->userid);
+
+        $DB->insert_record('eurooffice_versions', $data);
     }
 
     /**
@@ -67,5 +87,9 @@ class restore_eurooffice_activity_structure_step extends restore_activity_struct
         // Add eurooffice related files.
         $this->add_related_files('mod_eurooffice', 'intro', null);
         $this->add_related_files('mod_eurooffice', filesystem::FILEAREA_INITIAL, null);
+        if ($this->get_setting_value('userinfo')) {
+            $this->add_related_files('mod_eurooffice', filesystem::FILEAREA, null);
+            $this->add_related_files('mod_eurooffice', filesystem::FILEAREA_VERSIONS, null);
+        }
     }
 }
