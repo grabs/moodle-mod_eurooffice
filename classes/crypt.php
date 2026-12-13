@@ -72,7 +72,7 @@ class crypt {
      * @return string The generated JWT token
      * @throws \moodle_exception If the secret key is too short
      */
-    public function get_hash($object) {
+    public function get_jwt($object) {
         try {
             return JWT::encode($object, $this->sitesecret, $this->algorithm);
         } catch (\Exception $e) {
@@ -87,7 +87,7 @@ class crypt {
      * @return array An array containing the decoded result and any error message
      *               Format: [$result, $error]
      */
-    public function read_hash($hash) {
+    public function read_jwt($hash) {
         $result = null;
         $error = null;
         if ($hash === '') {
@@ -107,7 +107,7 @@ class crypt {
      * @param int|false $userid The user ID to generate hash for (defaults to current user)
      * @return string The generated user hash
      */
-    public function get_userid_hash($userid = false) {
+    public function get_userid_token($userid = false) {
         global $USER, $DB;
 
         if (empty($userid)) {
@@ -122,7 +122,7 @@ class crypt {
             throw new \moodle_exception('invaliduserid');
         }
 
-        $hash = $this->get_hash((array) $user);
-        return $hash;
+        $token = $this->get_jwt((array) $user);
+        return $token;
     }
 }

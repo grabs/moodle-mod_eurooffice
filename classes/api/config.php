@@ -16,7 +16,6 @@
 
 namespace mod_eurooffice\api;
 
-use Firebase\JWT\JWT;
 use mod_eurooffice\crypt;
 use mod_eurooffice\util;
 
@@ -40,10 +39,15 @@ class config {
      */
     protected $file;
     /**
-     * The crypt utility class
+     * The crypt utility used for local encryption
      * @var crypt
      */
-    protected $crypt;
+    protected $localcrypt;
+    /**
+     * The crypt utility used for remote encryption
+     * @var crypt
+     */
+    protected $remotecrypt;
 
     /**
      * Constructor for the EuroOffice API configuration.
@@ -76,8 +80,9 @@ class config {
     ) {
         global $DB, $CFG;
 
-        $this->crypt = new crypt(util::site_secret());
         $this->mycfg = get_config('mod_eurooffice');
+        $this->localcrypt = new crypt(util::site_secret());
+        $this->remotecrypt = new crypt($this->mycfg->secret);
 
         $fs = get_file_storage();
         $files = $fs->get_area_files(
@@ -123,7 +128,7 @@ class config {
             'pathnamehash' => $this->file->get_pathnamehash(),
             'resetcount' => $resetcount,
         ];
-        $filetoken = $this->crypt->get_hash($filetokenparts);
+        $filetoken = $this->localcrypt->get_jwt($filetokenparts);
         $callbackurl = new \moodle_url('/mod/eurooffice/callback.php', ['token' => $filetoken]);
 
         $filetype = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
@@ -150,7 +155,7 @@ class config {
         $user = [];
         $user['id'] = $USER->id;
         $user['name'] = fullname($USER);
-        $userimageurl = new \moodle_url('/mod/eurooffice/userpic.php', ['token' => $this->crypt->get_userid_hash()]);
+        $userimageurl = new \moodle_url('/mod/eurooffice/userpic.php', ['token' => $this->localcrypt->get_userid_token()]);
         $user['image'] = $userimageurl->out(false);
         $editorconfig['user'] = $user;
 
@@ -196,15 +201,7 @@ class config {
         ];
 
         // Create the jwt token from the configuration and add it to it as separate key.
-        // For this the secret is needed.
-        if (empty($this->mycfg->secret)) {
-            throw new \moodle_exception(
-                'secretnotset',
-                'mod_eurooffice',
-                new \moodle_url('/course/view.php', ['id' => $this->courseid])
-            );
-        }
-        $token = JWT::encode($config, $this->mycfg->secret, 'HS256');
+        $token = $this->remotecrypt->get_jwt($config);
         $config['token'] = $token;
 
         return [

@@ -46,6 +46,25 @@ class util {
     }
 
     /**
+     * Get the eurooffice instance id for a given module context.
+     *
+     * @param \context $context The course module context
+     * @return int The id of the eurooffice instance
+     */
+    public static function get_instanceid(\context $context): int {
+        global $DB;
+
+        static $instanceid;
+        if (empty($instanceid)) {
+            // Read the instance id directly from course_modules. get_coursemodule_from_id()
+            // cannot be used here, because it joins the module instance table, which does
+            // not always contain the record yet while a new activity is being created.
+            $instanceid = (int) $DB->get_field('course_modules', 'instance', ['id' => $context->instanceid], MUST_EXIST);
+        }
+        return $instanceid;
+    }
+
+    /**
      * Checks if the current user can view another user's profile.
      * This is a wrapper method which can be used in Moodle 5.3 and earlier versions.
      *

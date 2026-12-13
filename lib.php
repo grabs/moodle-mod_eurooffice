@@ -24,6 +24,7 @@
  */
 
 use mod_eurooffice\api\filesystem;
+use mod_eurooffice\api\history;
 
 /**
  * Checks whether or not a feature is supported.
@@ -131,7 +132,7 @@ function eurooffice_delete_instance($id) {
     \core_completion\api::update_completion_date_event($cm->id, 'eurooffice', $id, null);
 
     // Delete all document versions of this instance, including the database entries.
-    \mod_eurooffice\api\history::delete_all_versions((int) $eurooffice->id);
+    filesystem::delete_all_versions((int) $eurooffice->id);
 
     $DB->delete_records('eurooffice', ['id' => $eurooffice->id]);
 
@@ -341,7 +342,7 @@ function mod_eurooffice_output_fragment_get_history($args) {
     }
     require_capability('mod/eurooffice:addinstance', $context);
 
-    return json_encode(\mod_eurooffice\api\history::get_history_data($context));
+    return json_encode(history::get_history_data($context));
 }
 
 /**
@@ -363,5 +364,5 @@ function mod_eurooffice_output_fragment_restore_version($args) {
         throw new \moodle_exception('versionnotfound', 'mod_eurooffice');
     }
 
-    return json_encode(\mod_eurooffice\api\history::restore_version($context, $version));
+    return json_encode(history::restore_version($context, $version));
 }

@@ -36,7 +36,7 @@ $token = required_param('token', PARAM_TEXT);
 
 // Get the user object from the token.
 $crypt = new \mod_eurooffice\crypt(util::site_secret());
-[$user, $error] = $crypt->read_hash($token);
+[$user, $error] = $crypt->read_jwt($token);
 if ($error || $user === null) {
     send_file_not_found();
 }

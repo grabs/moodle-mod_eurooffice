@@ -59,9 +59,9 @@ class api {
     protected $mycfg;
     /** @var \mod_eurooffice\crypt */
     protected $crypt;
-    /** @var array */
+    /** @var ?array */
     protected $requestdata;
-    /** @var \stdClass */
+    /** @var ?\stdClass */
     protected $tokencontent;
     /** @var int */
     protected $userid;
@@ -193,7 +193,7 @@ class api {
         }
         // Get the token content by decrypting it.
         $this->crypt = new \mod_eurooffice\crypt($sitesecret);
-        [$this->tokencontent, $this->error] = $this->crypt->read_hash($this->token);
+        [$this->tokencontent, $this->error] = $this->crypt->read_jwt($this->token);
         if ($this->error || $this->tokencontent === null) {
             $this->send_response(new json_response(['error' => 1], 500));
         }
@@ -371,7 +371,7 @@ class api {
                 // Store the saved content as a new version in the version history,
                 // but only if the content actually changed to avoid duplicate versions.
                 if ($newfile->get_contenthash() !== $file->get_contenthash()) {
-                    history::store_file_as_version($newfile, $this->userid);
+                    filesystem::store_file_as_version($newfile, $this->userid);
                 }
                 return true;
             }

@@ -93,7 +93,7 @@ class userinfo {
                 $userimageurl = new \moodle_url(
                     '/mod/eurooffice/userpic.php',
                     [
-                        'token' => $this->crypt->get_userid_hash($user->id),
+                        'token' => $this->crypt->get_userid_token($user->id),
                     ]
                 );
                 $info = [
