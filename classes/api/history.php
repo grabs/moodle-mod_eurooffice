@@ -132,17 +132,21 @@ class history {
         // Encryption with the secret provided by the document server to encrypt data for the document server.
         $remotecrypt = new crypt($mycfg->secret);
         $versions = static::get_versions(util::get_instanceid($context));
+        $fs = get_file_storage();
 
         $history = [];
         $currentversion = 0;
         $resetcount = static::get_resetcount(util::get_instanceid($context));
         foreach ($versions as $version) {
+            $versionfiles = $fs->get_area_files($context->id, 'mod_eurooffice', 'versions', $version->version, 'itemid', false);
+            $versionfile = array_pop($versionfiles);
+            $pathnamehash = $versionfile->get_pathnamehash();
             $currentversion = max($currentversion, (int) $version->version);
             $user = \core_user::get_user($version->userid);
             $versionurltoken = $localcrypt->get_jwt([
                 'userid'       => $USER->id,
                 'contextid'    => $context->id,
-                'pathnamehash' => $version->pathnamehash,
+                'pathnamehash' => $pathnamehash,
                 'resetcount'  => $resetcount,
             ]);
             $versionurl = new \moodle_url('/mod/eurooffice/callback.php', [
@@ -153,7 +157,7 @@ class history {
 
             $versiontoken = $remotecrypt->get_jwt([
                 'url'     => $url,
-                'key'     => $version->pathnamehash,
+                'key'     => $pathnamehash,
                 'version' => (int) $version->version,
             ]);
 
@@ -161,7 +165,7 @@ class history {
                 'version' => (int) $version->version,
                 // The editor displays the created field as-is, so send a formatted date string.
                 'created' => userdate((int) $version->timecreated, get_string('strftimedatetime', 'core_langconfig')),
-                'key'     => $version->pathnamehash,
+                'key'     => $pathnamehash,
                 'user'    => [
                     'id'   => (string) $version->userid,
                     'name' => $user ? fullname($user) : get_string('unknownuser', 'mod_eurooffice'),

@@ -38,16 +38,14 @@ function xmldb_eurooffice_upgrade($oldversion) {
         $table = new xmldb_table('eurooffice_versions');
 
         $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
-        $table->add_field('contextid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+        $table->add_field('instanceid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
         $table->add_field('version', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
-        $table->add_field('pathnamehash', XMLDB_TYPE_CHAR, '40', null, XMLDB_NOTNULL, null, null);
         $table->add_field('userid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
         $table->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
 
         $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
 
-        $table->add_index('contextversion', XMLDB_INDEX_UNIQUE, ['contextid', 'version']);
-        $table->add_index('pathnamehash', XMLDB_INDEX_NOTUNIQUE, ['pathnamehash']);
+        $table->add_index('instanceversion', XMLDB_INDEX_UNIQUE, ['instanceid', 'version']);
 
         // Conditionally launch create table for eurooffice_versions.
         if (!$dbman->table_exists($table)) {
@@ -56,37 +54,6 @@ function xmldb_eurooffice_upgrade($oldversion) {
 
         // Eurooffice savepoint reached.
         upgrade_mod_savepoint(true, 2026110500, 'eurooffice');
-    }
-
-    if ($oldversion < 2026110600) {
-        $table = new xmldb_table('eurooffice_versions');
-        $field = new xmldb_field('contextid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null, 'id');
-
-        // Migrate the eurooffice_versions table from context binding to instance binding:
-        // convert the stored context ids to the id of the eurooffice instance.
-        if ($dbman->field_exists($table, $field)) {
-            $sql = "UPDATE {eurooffice_versions} ev
-                       SET contextid = (SELECT cm.instance
-                                          FROM {context} ctx
-                                          JOIN {course_modules} cm ON cm.id = ctx.instanceid
-                                         WHERE ctx.id = ev.contextid
-                                           AND ctx.contextlevel = :contextlevel)";
-            $DB->execute($sql, ['contextlevel' => CONTEXT_MODULE]);
-
-            $dbman->drop_index($table, new xmldb_index('contextversion', XMLDB_INDEX_UNIQUE, ['contextid', 'version']));
-
-            // Rename the field contextid to instanceid.
-            $dbman->rename_field($table, $field, 'instanceid');
-        }
-
-        // Add the new index on instanceid and version.
-        $index = new xmldb_index('instanceversion', XMLDB_INDEX_UNIQUE, ['instanceid', 'version']);
-        if (!$dbman->index_exists($table, $index)) {
-            $dbman->add_index($table, $index);
-        }
-
-        // Eurooffice savepoint reached.
-        upgrade_mod_savepoint(true, 2026110600, 'eurooffice');
     }
 
     if ($oldversion < 2026110700) {

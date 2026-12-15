@@ -281,7 +281,7 @@ class filesystem {
         $DB->insert_record('eurooffice_versions', (object) [
             'instanceid'   => $instanceid,
             'version'      => $version,
-            'pathnamehash' => $versionfile->get_pathnamehash(),
+            // 'pathnamehash' => $versionfile->get_pathnamehash(),
             'userid'       => (int) $userid,
             'timecreated'  => time(),
         ]);
