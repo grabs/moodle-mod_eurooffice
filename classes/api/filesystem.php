@@ -223,7 +223,8 @@ class filesystem {
         if ($instanceid <= 0) {
             return;
         }
-        if (!history::get_versions($instanceid)) {
+        $history = new history($context);
+        if (!$history->get_versions($instanceid)) {
             static::store_file_as_version($file);
         }
     }
@@ -281,12 +282,12 @@ class filesystem {
         $DB->insert_record('eurooffice_versions', (object) [
             'instanceid'   => $instanceid,
             'version'      => $version,
-            // 'pathnamehash' => $versionfile->get_pathnamehash(),
             'userid'       => (int) $userid,
             'timecreated'  => time(),
         ]);
 
-        history::enforce_version_limit($instanceid);
+        $history = new history($context);
+        $history->enforce_version_limit($instanceid);
 
         return $version;
     }
@@ -305,13 +306,14 @@ class filesystem {
     public static function do_restore(\context $context, int $instanceid, int $version): array {
         global $USER;
 
-        $record = history::get_version($instanceid, $version);
-        if (!$record) {
+        $history = new history($context);
+        $version = $history->get_version($instanceid, $version);
+        if (!$version) {
             throw new \moodle_exception('versionnotfound', 'mod_eurooffice');
         }
 
         $fs = get_file_storage();
-        if (!$versionfile = $fs->get_file_by_hash($record->pathnamehash)) {
+        if (!$versionfile = $history->get_version_file($version)) {
             throw new \moodle_exception('versionnotfound', 'mod_eurooffice');
         }
 
@@ -347,8 +349,9 @@ class filesystem {
         // Store the restored content as a new version, so it becomes the current version
         // and the state before the restore is kept in the history.
         static::store_file_as_version($newdocument, $USER->id);
+        $history = new history($context);
 
-        return history::get_history_data($context);
+        return $history->get_history_data();
     }
 
     /**

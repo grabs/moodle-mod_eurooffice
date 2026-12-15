@@ -54,7 +54,7 @@ class backup_eurooffice_activity_structure_step extends backup_activity_structur
             $version = new backup_nested_element(
                 'version',
                 ['id'],
-                ['version', 'pathnamehash', 'userid', 'timecreated']
+                ['instanceid', 'version', 'userid', 'timecreated']
             );
             $versions->add_child($version);
             $version->set_source_table('eurooffice_versions', ['instanceid' => backup::VAR_ACTIVITYID]);

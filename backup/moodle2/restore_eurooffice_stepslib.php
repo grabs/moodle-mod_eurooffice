@@ -54,7 +54,6 @@ class restore_eurooffice_activity_structure_step extends restore_activity_struct
 
         $data = (object) $data;
         $data->instanceid = $this->get_new_parentid('eurooffice');
-        $data->timecreated = $this->apply_date_offset($data->timecreated);
         $data->userid = $this->get_mappingid('user', $data->userid);
 
         $DB->insert_record('eurooffice_versions', $data);

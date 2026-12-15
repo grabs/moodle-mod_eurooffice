@@ -342,7 +342,9 @@ function mod_eurooffice_output_fragment_get_history($args) {
     }
     require_capability('mod/eurooffice:addinstance', $context);
 
-    return json_encode(history::get_history_data($context));
+    $history = new history($context);
+
+    return json_encode($history->get_history_data());
 }
 
 /**
@@ -364,5 +366,7 @@ function mod_eurooffice_output_fragment_restore_version($args) {
         throw new \moodle_exception('versionnotfound', 'mod_eurooffice');
     }
 
-    return json_encode(history::restore_version($context, $version));
+    $history = new history($context);
+
+    return json_encode($history->restore_version($version));
 }

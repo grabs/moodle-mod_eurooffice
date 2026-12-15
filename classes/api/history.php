@@ -16,7 +16,6 @@
 
 namespace mod_eurooffice\api;
 
-use Firebase\JWT\JWT;
 use mod_eurooffice\crypt;
 use mod_eurooffice\util;
 
@@ -35,6 +34,18 @@ use mod_eurooffice\util;
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class history {
+    /** @var \context The context of the eurooffice instance */
+    protected $context;
+
+    /**
+     * Constructor
+     *
+     * @param \context $context
+     */
+    public function __construct(\context $context) {
+        $this->context = $context;
+    }
+
     /**
      * Get the current resetcount of the given eurooffice instance.
      *
@@ -44,7 +55,7 @@ class history {
      * @param int $instanceid The id of the eurooffice instance
      * @return int
      */
-    public static function get_resetcount(int $instanceid): int {
+    public function get_resetcount(int $instanceid): int {
         global $DB;
         return (int) $DB->get_field('eurooffice', 'resetcount', ['id' => $instanceid]);
     }
@@ -54,9 +65,9 @@ class history {
      *
      * @param int $instanceid The id of the eurooffice instance
      */
-    protected static function increment_resetcount(int $instanceid): void {
+    protected function increment_resetcount(int $instanceid): void {
         global $DB;
-        $DB->set_field('eurooffice', 'resetcount', static::get_resetcount($instanceid) + 1, ['id' => $instanceid]);
+        $DB->set_field('eurooffice', 'resetcount', $this->get_resetcount($instanceid) + 1, ['id' => $instanceid]);
     }
 
     /**
@@ -65,7 +76,7 @@ class history {
      * @param int $instanceid The id of the eurooffice instance
      * @return array The version records ordered by version number ascending
      */
-    public static function get_versions(int $instanceid): array {
+    public function get_versions(int $instanceid): array {
         global $DB;
         return $DB->get_records('eurooffice_versions', ['instanceid' => $instanceid], 'version ASC');
     }
@@ -77,7 +88,7 @@ class history {
      * @param int $version The version number
      * @return \stdClass|false The version record or false if it does not exist
      */
-    public static function get_version(int $instanceid, int $version) {
+    public function get_version(int $instanceid, int $version) {
         global $DB;
         return $DB->get_record('eurooffice_versions', ['instanceid' => $instanceid, 'version' => $version]);
     }
@@ -88,18 +99,17 @@ class history {
      * The restored content becomes the new current document and is also stored
      * as a new version, so the state before the restore is kept in the history.
      *
-     * @param \context $context The context of the eurooffice module
      * @param int $version The version number to restore
      * @return array{currentVersion: int, history: array} The updated history data for the editor
      */
-    public static function restore_version(\context $context, int $version): array {
-        $instanceid = util::get_instanceid($context);
+    public function restore_version(int $version): array {
+        $instanceid = util::get_instanceid($this->context);
 
-        $result = filesystem::do_restore($context, $instanceid, $version);
+        $result = filesystem::do_restore($this->context, $instanceid, $version);
 
         // Invalidate all access tokens issued before the restore, so other editors
         // cannot overwrite the restored version and have to reload the document.
-        static::increment_resetcount($instanceid);
+        $this->increment_resetcount($instanceid);
 
         return $result;
     }
@@ -112,10 +122,9 @@ class history {
      * key, the user who created the version and an url from which the
      * EuroOffice document server can download the version file.
      *
-     * @param \context $context The context of the eurooffice module
      * @return array{currentVersion: int, history: array} The history data for the editor
      */
-    public static function get_history_data(\context $context): array {
+    public function get_history_data(): array {
         global $USER;
 
         $mycfg = get_config('mod_eurooffice');
@@ -131,21 +140,28 @@ class history {
         }
         // Encryption with the secret provided by the document server to encrypt data for the document server.
         $remotecrypt = new crypt($mycfg->secret);
-        $versions = static::get_versions(util::get_instanceid($context));
+        $versions = $this->get_versions(util::get_instanceid($this->context));
         $fs = get_file_storage();
 
         $history = [];
         $currentversion = 0;
-        $resetcount = static::get_resetcount(util::get_instanceid($context));
+        $resetcount = $this->get_resetcount(util::get_instanceid($this->context));
         foreach ($versions as $version) {
-            $versionfiles = $fs->get_area_files($context->id, 'mod_eurooffice', 'versions', $version->version, 'itemid', false);
+            $versionfiles = $fs->get_area_files(
+                $this->context->id,
+                'mod_eurooffice',
+                'versions',
+                $version->version,
+                'itemid',
+                false
+            );
             $versionfile = array_pop($versionfiles);
             $pathnamehash = $versionfile->get_pathnamehash();
             $currentversion = max($currentversion, (int) $version->version);
             $user = \core_user::get_user($version->userid);
             $versionurltoken = $localcrypt->get_jwt([
                 'userid'       => $USER->id,
-                'contextid'    => $context->id,
+                'contextid'    => $this->context->id,
                 'pathnamehash' => $pathnamehash,
                 'resetcount'  => $resetcount,
             ]);
@@ -190,7 +206,7 @@ class history {
      *
      * @param int $instanceid The id of the eurooffice instance
      */
-    public static function enforce_version_limit(int $instanceid): void {
+    public function enforce_version_limit(int $instanceid): void {
         global $DB;
 
         $maxversions = (int) get_config('mod_eurooffice', 'maxversions');
@@ -198,7 +214,7 @@ class history {
             return;
         }
 
-        $versions = static::get_versions($instanceid);
+        $versions = $this->get_versions($instanceid);
         if (count($versions) <= $maxversions) {
             return;
         }
@@ -206,12 +222,24 @@ class history {
         array_shift($versions); // Remove the first version, which is the initial file.
         $versionstodelete = array_slice($versions, 0, -$maxversions); // Extract the oldest versions, we wanna remove.
 
-        $fs = get_file_storage();
         foreach ($versionstodelete as $version) {
-            if ($versionfile = $fs->get_file_by_hash($version->pathnamehash)) {
+            // Delete the file and the version.
+            if ($versionfile = $this->get_version_file($version)) {
                 $versionfile->delete();
             }
             $DB->delete_records('eurooffice_versions', ['id' => $version->id]);
         }
+    }
+
+    /**
+     * Get the storedfile related to the given version
+     *
+     * @param \stdClass $version
+     * @return \stored_file|null
+     */
+    public function get_version_file(\stdClass $version): \stored_file {
+        $fs = get_file_storage();
+        $versionfiles = $fs->get_area_files($this->context->id, 'mod_eurooffice', 'versions', $version->version, 'itemid', false);
+        return array_pop($versionfiles);
     }
 }
