@@ -358,7 +358,6 @@ class api {
                 'itemid'      => $file->get_itemid(),
                 'filename'    => $file->get_filename(),
                 'filepath'    => $file->get_filepath(),
-                // 'userid'      => $file->get_userid(),
                 'userid'      => $this->userid,
                 'timecreated' => $file->get_timecreated(),
             ];

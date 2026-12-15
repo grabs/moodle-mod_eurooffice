@@ -40,14 +40,26 @@ class config {
     protected $file;
     /**
      * The crypt utility used for local encryption
+     * Encryption with our local created secret. To create tokens for identification of our users and so on.
      * @var crypt
      */
     protected $localcrypt;
     /**
      * The crypt utility used for remote encryption
+     * Encryption with the secret provided by the document server to encrypt data for the document server.
      * @var crypt
      */
     protected $remotecrypt;
+    /**
+     * The site identifier to build a unique id for the document.
+     * @var string
+     */
+    protected $siteidentifier;
+    /**
+     * Resetcount
+     * @var int
+     */
+    protected $resetcount;
 
     /**
      * Constructor for the EuroOffice API configuration.
@@ -80,8 +92,21 @@ class config {
     ) {
         global $DB, $CFG;
 
+        $this->siteidentifier = sha1($CFG->wwwroot) . sha1($CFG->siteidentifier);
+        // The resetcount is part of the token, so that tokens issued before a version
+        // restore become invalid after the restore (the counter is incremented then).
+        $this->resetcount = (int) $DB->get_field('eurooffice', 'resetcount', ['id' => $this->cm->instance]);
+
         $this->mycfg = get_config('mod_eurooffice');
         $this->localcrypt = new crypt(util::site_secret());
+
+        if (empty($this->mycfg->secret)) {
+            throw new \moodle_exception(
+                'secretnotset',
+                'mod_eurooffice',
+                new \moodle_url('/course/view.php', ['id' => $this->courseid])
+            );
+        }
         $this->remotecrypt = new crypt($this->mycfg->secret);
 
         $fs = get_file_storage();
@@ -118,15 +143,12 @@ class config {
 
         // Get the file we want to edit.
         $filename = $this->file->get_filename();
-        // The resetcount is part of the token, so that tokens issued before a version
-        // restore become invalid after the restore (the counter is incremented then).
-        $resetcount = (int) $DB->get_field('eurooffice', 'resetcount', ['id' => $this->cm->instance]);
         // Download identifier. Used by the document server, which want to load the document for processing.
         $filetokenparts = [
             'userid' => $USER->id,
             'contextid' => $this->context->id,
             'pathnamehash' => $this->file->get_pathnamehash(),
-            'resetcount' => $resetcount,
+            'resetcount' => $this->resetcount,
         ];
         $filetoken = $this->localcrypt->get_jwt($filetokenparts);
         $callbackurl = new \moodle_url('/mod/eurooffice/callback.php', ['token' => $filetoken]);
@@ -139,10 +161,10 @@ class config {
         $document['url'] = $documenturl->out(false);
         $document['fileType'] = $filetype;
         $document['title'] = $filename;
-        $document['key'] = $this->get_file_identifier() . '_' . $resetcount; // A unique identifier which changes after reset.
+        $document['key'] = $this->get_file_identifier() . '_' . $this->resetcount; // A unique identifier which changes after reset.
         $document['permissions'] = $this->get_permissions();
         $document['referenceData'] = [
-            'fileKey' => $this->get_file_identifier() . '_' . $resetcount, // A unique identifier.
+            'fileKey' => $this->get_file_identifier() . '_' . $this->resetcount, // A unique identifier.
             'instanceId' => util::site_secret(),
         ];
 
@@ -253,6 +275,6 @@ class config {
      * @return string
      */
     protected function get_file_identifier() {
-        return $this->file->get_pathnamehash();
+        return $this->siteidentifier . $this->file->get_pathnamehash() . $this->resetcount;
     }
 }

@@ -26,7 +26,9 @@ import $ from 'jquery';
 import log from 'core/log';
 
 export const init = (offset) => {
-    $(window).on('resize', resizeIframe);
+    $(window).on('resize', () => {
+        resizeIframe(0);
+    });
     resizeIframe(offset);
 
     /**

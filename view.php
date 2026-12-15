@@ -25,6 +25,7 @@
 
 require_once(__DIR__ . '/../../config.php');
 
+$contentchanged = optional_param('contentchanged', false, PARAM_BOOL);
 $cmid = required_param('id', PARAM_INT);
 [$course, $cm] = get_course_and_cm_from_cmid($cmid, 'eurooffice');
 
@@ -32,6 +33,19 @@ $eurooffice = $DB->get_record('eurooffice', ['id' => $cm->instance], '*', MUST_E
 
 require_login($course, true, $cm);
 $context = \CONTEXT_MODULE::instance($cm->id);
+$myurl = new \moodle_url('/mod/eurooffice/view.php', ['id' => $cm->id]);
+
+// If the content has changed and no editor is loaded this param is set to true.
+// To load the editor with the new content, we increase the resetcount and reload the page with the new resetcount set.
+if ($contentchanged) {
+    // This operation is only allowed for users, who can edit documents.
+    require_capability('mod/eurooffice:edit', $context);
+    $resetcount = (int) $DB->get_field('eurooffice', 'resetcount', ['id' => $eurooffice->id]);
+    $DB->set_field('eurooffice', 'resetcount', $resetcount + 1, ['id' => $eurooffice->id]);
+    // Load this page again without the contentchanged param.
+    redirect($myurl);
+}
+
 require_capability('mod/eurooffice:view', $context);
 
 $mycfg = get_config('mod_eurooffice');
@@ -40,9 +54,10 @@ $mycfg = get_config('mod_eurooffice');
 $completion = new completion_info($course);
 $completion->set_module_viewed($cm);
 
-$PAGE->set_url('/mod/eurooffice/view.php', ['id' => $cm->id]);
+$PAGE->set_url($myurl);
 $PAGE->set_title($eurooffice->name);
 $PAGE->set_heading($course->fullname);
+$PAGE->set_show_navigation_footer(false); // Don't show the course navigation as footer.
 
 echo $OUTPUT->header();
 
@@ -56,13 +71,15 @@ if (!\mod_eurooffice\api\api::test_connection($mycfg->url)) {
     ];
     echo $OUTPUT->render_from_template('mod_eurooffice/content', $templatecontext);
     $courseurl = new \moodle_url('/course/view.php', ['id' => $course->id]);
+    $refreshurl = new \moodle_url($myurl, ['contentchanged' => true]);
     $PAGE->requires->js_call_amd(
         'mod_eurooffice/eurooffice_editor',
         'init',
         [
             $context->id,
             $cmid,
-            $courseurl->out(),
+            $refreshurl->out(false),
+            $courseurl->out(false),
         ]
     );
 }

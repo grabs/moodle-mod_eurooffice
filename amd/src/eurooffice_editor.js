@@ -30,10 +30,11 @@ import log from 'core/log';
  *
  * @param {integer} contextid - The contextid of the module instance
  * @param {integer} cmid - The course module id
+ * @param {string} refreshUrl - URL to refresh the document
  * @param {string} courseUrl - URL to redirect to when closing the editor.
  * @returns {Promise<void>} Resolves when the editor is initialized.
  */
-export async function init(contextid, cmid, courseUrl) {
+export async function init(contextid, cmid, refreshUrl, courseUrl) {
     /**
      * Loads the document editing API script asynchronously.
      * @returns {Promise<void>} Resolves when the script is loaded.
@@ -76,6 +77,7 @@ export async function init(contextid, cmid, courseUrl) {
      * Callback function for the close button in the editor.
      */
     function onRequestClose() {
+        log.debug('EUROOFFICE: onRequestClose');
         // Destroy the editor instance and redirect to course page.
         docEditor.destroyEditor();
         document.location.href = courseUrl;
@@ -86,6 +88,7 @@ export async function init(contextid, cmid, courseUrl) {
      * @param {Object} event
      */
     async function onRequestUsers(event) {
+        log.debug('EUROOFFICE: onRequestUsers');
         const c = event.data.c;
         const userids = event.data.id;
         if (!Array.isArray(userids)) {
@@ -103,6 +106,7 @@ export async function init(contextid, cmid, courseUrl) {
      * Load the version history from Moodle and show it in the side panel of the editor.
      */
     async function onRequestHistory() {
+        log.debug('EUROOFFICE: onRequestHistory');
         const historyData = await historyLoader.getHistory(contextid);
         docEditor.refreshHistory(historyData);
     }
@@ -112,6 +116,7 @@ export async function init(contextid, cmid, courseUrl) {
      * @param {Object} event
      */
     async function onRequestHistoryData(event) {
+        log.debug('EUROOFFICE: onRequestHistoryData');
         const version = event.data;
         const historyData = await historyLoader.getHistory(contextid);
         const entry = historyData.history.find((item) => item.version === version);
@@ -132,6 +137,7 @@ export async function init(contextid, cmid, courseUrl) {
      * @param {Object} event
      */
     async function onRequestRestore(event) {
+        log.debug('EUROOFFICE: onRequestRestore');
         const version = event.data.version;
         const historyData = await historyLoader.restoreVersion(contextid, version);
         docEditor.refreshHistory(historyData);
@@ -143,6 +149,7 @@ export async function init(contextid, cmid, courseUrl) {
      * so the panel closes and the current document version is shown again.
      */
     async function onRequestHistoryClose() {
+        log.debug('EUROOFFICE: onRequestHistoryClose');
         const freshConfig = await configLoader.getEditorConfig(contextid);
         docconfig = freshConfig.config;
         docconfig.events = {
@@ -157,10 +164,19 @@ export async function init(contextid, cmid, courseUrl) {
         docEditor = new window.DocsAPI.DocEditor('eurooffice-editor-' + cmid, docconfig);
     }
 
+    /**
+     * Refresh the page to get the latest version of the file.
+     */
+    function onRequestRefreshFile() {
+        log.debug('EUROOFFICE: onRequestRefreshFile');
+        window.location.href = refreshUrl;
+    }
+
     let docconfig = editorConfig.config;
     docconfig.events = {
         onRequestClose,
         onRequestUsers,
+        onRequestRefreshFile,
     };
     // Only users with the addinstance capability may see and restore the version history.
     if (editorConfig.canmanagehistory) {

@@ -119,7 +119,17 @@ class history {
         global $USER;
 
         $mycfg = get_config('mod_eurooffice');
+
+        // Encryption with our local created secret. To create tokens for identification of our users and so on.
         $localcrypt = new crypt(util::site_secret());
+
+        if (empty($mycfg->secret)) {
+            throw new \moodle_exception(
+                'secretnotset',
+                'mod_eurooffice'
+            );
+        }
+        // Encryption with the secret provided by the document server to encrypt data for the document server.
         $remotecrypt = new crypt($mycfg->secret);
         $versions = static::get_versions(util::get_instanceid($context));
 
@@ -190,7 +200,7 @@ class history {
         }
 
         array_shift($versions); // Remove the first version, which is the initial file.
-        $versionstodelete = array_slice($versions, 0, -$maxversions);; // Extract the oldest versions, we wanna remove.
+        $versionstodelete = array_slice($versions, 0, -$maxversions); // Extract the oldest versions, we wanna remove.
 
         $fs = get_file_storage();
         foreach ($versionstodelete as $version) {

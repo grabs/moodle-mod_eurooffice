@@ -59,6 +59,7 @@ final class config_test extends advanced_testcase {
                 'initialfiletype' => filesystem::FILETYPE_TEXT,
             ]
         );
+        $this->module->instance = $this->module->id;
 
         $this->context = context_module::instance($this->module->cmid);
         $this->user = $this->getDataGenerator()->create_user();
@@ -70,6 +71,10 @@ final class config_test extends advanced_testcase {
      */
     public function test_constructor(): void {
         $this->setUser($this->user);
+
+        // Set up plugin configuration.
+        set_config('secret', 'testsecret', 'mod_eurooffice');
+        set_config('url', 'https://example.com', 'mod_eurooffice');
 
         // Test constructor.
         $config = new config($this->course->id, $this->context, $this->module);
@@ -120,6 +125,10 @@ final class config_test extends advanced_testcase {
     public function test_get_permissions(): void {
         $this->setUser($this->user);
 
+        // Set up plugin configuration.
+        set_config('secret', 'testsecret', 'mod_eurooffice');
+        set_config('url', 'https://example.com', 'mod_eurooffice');
+
         // Test with non-editing user.
         $config = new config($this->course->id, $this->context, $this->module);
         $permissions = $config->get_permissions();
@@ -143,6 +152,10 @@ final class config_test extends advanced_testcase {
      */
     public function test_get_api_url(): void {
         $this->setUser($this->user);
+
+        // Set up plugin configuration.
+        set_config('secret', 'testsecret', 'mod_eurooffice');
+        set_config('url', 'https://example.com', 'mod_eurooffice');
 
         // Set up plugin configuration.
         set_config('url', 'https://example.com', 'mod_eurooffice');
