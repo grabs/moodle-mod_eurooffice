@@ -247,17 +247,26 @@ class filesystem {
         $version = (int) $DB->get_field('eurooffice_versions', 'MAX(version)', ['instanceid' => $instanceid]) + 1;
 
         $fs = get_file_storage();
-        // Prefix with the version number to keep filenames unique within the filearea.
-        $filename = 'v' . $version . '-' . $file->get_filename();
-        // Remove a leftover file with the same name, e.g. if the database was reset.
-        if ($existing = $fs->get_file($file->get_contextid(), 'mod_eurooffice', static::FILEAREA_VERSIONS, 0, '/', $filename)) {
+        // Keep the original filename for all versions; the version number is
+        // stored in the itemid instead, so every version is a distinct file record.
+        $filename = $file->get_filename();
+        // Remove a leftover file with the same itemid, e.g. if the database was reset.
+        $existing = $fs->get_file(
+            $file->get_contextid(),
+            'mod_eurooffice',
+            static::FILEAREA_VERSIONS,
+            $version,
+            '/',
+            $filename
+        );
+        if ($existing) {
             $existing->delete();
         }
         $filerec = [
             'contextid' => $file->get_contextid(),
             'component' => 'mod_eurooffice',
             'filearea'  => static::FILEAREA_VERSIONS,
-            'itemid'    => 0,
+            'itemid'    => $version,
             'filepath'  => '/',
             'filename'  => $filename,
         ];
