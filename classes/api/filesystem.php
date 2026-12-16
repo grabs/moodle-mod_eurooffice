@@ -271,7 +271,9 @@ class filesystem {
             'filepath'  => '/',
             'filename'  => $filename,
         ];
-        $versionfile = $fs->create_file_from_storedfile($filerec, $file);
+        if (!$fs->create_file_from_storedfile($filerec, $file)) {
+            throw new \moodle_exception('error:failed_to_create_version');
+        }
 
         // Fall back to the file owner and then to the current user, so that
         // the version never ends up with userid 0 (e.g. in callback requests
