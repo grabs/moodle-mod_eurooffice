@@ -78,7 +78,7 @@ function eurooffice_add_instance(stdClass $eurooffice, $mform) {
 
     $eurooffice->id = $DB->insert_record('eurooffice', $eurooffice);
 
-    $completiontimeexpected = !empty($data->completionexpected) ? $eurooffice->completionexpected : null;
+    $completiontimeexpected = !empty($eurooffice->completionexpected) ? $eurooffice->completionexpected : null;
     \core_completion\api::update_completion_date_event(
         $eurooffice->coursemodule,
         'eurooffice',
