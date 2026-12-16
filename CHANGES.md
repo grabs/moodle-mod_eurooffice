@@ -4,6 +4,10 @@ moodle-mod_eurooffice
 Changes
 -------
 
+### v1.1.1
+
+* Fix: In lib.php add_instance() used $data while not defined.
+
 ### v1.1.0
 
 * Feature: Document version history. Every save stores a new version in Moodle. The version history side panel in the editor lists all versions and any version can be restored.
