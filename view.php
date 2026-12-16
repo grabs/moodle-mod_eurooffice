@@ -57,7 +57,10 @@ $completion->set_module_viewed($cm);
 $PAGE->set_url($myurl);
 $PAGE->set_title($eurooffice->name);
 $PAGE->set_heading($course->fullname);
-$PAGE->set_show_navigation_footer(false); // Don't show the course navigation as footer.
+// This method exits since Moodle 5.3!
+if (method_exists('moodle_page', 'set_show_navigation_footer')) {
+    $PAGE->set_show_navigation_footer(false); // Don't show the course navigation as footer.
+}
 
 echo $OUTPUT->header();
 
