@@ -38,7 +38,7 @@ class filesystem {
     /**
      * The filearea used to store the document versions for the version history.
      */
-    public const FILEAREA_VERSIONS = 'versions';
+    public const FILEAREA_VERSION = 'version';
 
     /** Define the eurooffice initialfiletype for individual files */
     public const FILETYPE_UPLOAD = 'upload';
@@ -233,7 +233,7 @@ class filesystem {
      * Stores the given file as a new version in the version history.
      *
      * The file content is copied into the "versions" filearea and a record
-     * is added to the eurooffice_versions table with the next version number
+     * is added to the eurooffice_version table with the next version number
      * for the given instance. Afterwards the configured version limit is enforced.
      *
      * @param \stored_file $file The file whose content should be stored as a version
@@ -245,7 +245,7 @@ class filesystem {
 
         $context = \context::instance_by_id($file->get_contextid());
         $instanceid = util::get_instanceid($context);
-        $version = (int) $DB->get_field('eurooffice_versions', 'MAX(version)', ['instanceid' => $instanceid]) + 1;
+        $version = (int) $DB->get_field('eurooffice_version', 'MAX(version)', ['instanceid' => $instanceid]) + 1;
 
         $fs = get_file_storage();
         // Keep the original filename for all versions; the version number is
@@ -255,7 +255,7 @@ class filesystem {
         $existing = $fs->get_file(
             $file->get_contextid(),
             'mod_eurooffice',
-            static::FILEAREA_VERSIONS,
+            static::FILEAREA_VERSION,
             $version,
             '/',
             $filename
@@ -266,7 +266,7 @@ class filesystem {
         $filerec = [
             'contextid' => $file->get_contextid(),
             'component' => 'mod_eurooffice',
-            'filearea'  => static::FILEAREA_VERSIONS,
+            'filearea'  => static::FILEAREA_VERSION,
             'itemid'    => $version,
             'filepath'  => '/',
             'filename'  => $filename,
@@ -281,7 +281,7 @@ class filesystem {
         if (empty($userid)) {
             $userid = $file->get_userid() ?: ($USER->id ?? 0);
         }
-        $DB->insert_record('eurooffice_versions', (object) [
+        $DB->insert_record('eurooffice_version', (object) [
             'instanceid'   => $instanceid,
             'version'      => $version,
             'userid'       => (int) $userid,
@@ -360,7 +360,7 @@ class filesystem {
      * Delete all versions of the given eurooffice instance.
      *
      * Removes all version files from the versions filearea of the module context
-     * and all records from the eurooffice_versions table.
+     * and all records from the eurooffice_version table.
      *
      * @param int $instanceid The id of the eurooffice instance
      */
@@ -370,9 +370,9 @@ class filesystem {
         if ($cm = get_coursemodule_from_instance('eurooffice', $instanceid, 0, false, IGNORE_MISSING)) {
             $context = \context_module::instance($cm->id);
             $fs = get_file_storage();
-            $fs->delete_area_files($context->id, 'mod_eurooffice', static::FILEAREA_VERSIONS);
+            $fs->delete_area_files($context->id, 'mod_eurooffice', static::FILEAREA_VERSION);
         }
-        $DB->delete_records('eurooffice_versions', ['instanceid' => $instanceid]);
+        $DB->delete_records('eurooffice_version', ['instanceid' => $instanceid]);
     }
 
 

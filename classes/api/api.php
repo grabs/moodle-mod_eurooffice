@@ -450,7 +450,7 @@ class api {
         // The version file must live in the versions filearea of the same context.
         if (
             $file->get_contextid() != $this->tokencontent->contextid
-            || $file->get_filearea() != filesystem::FILEAREA_VERSIONS
+            || $file->get_filearea() != filesystem::FILEAREA_VERSION
         ) {
             send_file_not_found();
         }

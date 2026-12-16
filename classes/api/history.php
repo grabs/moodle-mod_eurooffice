@@ -23,7 +23,7 @@ use mod_eurooffice\util;
  * History class to handle the document version history.
  *
  * Every time a document is saved, the new content is stored as a new version
- * in the "versions" filearea and registered in the eurooffice_versions table.
+ * in the "versions" filearea and registered in the eurooffice_version table.
  * Versions are bound to the eurooffice instance id (mod_eurooffice.id),
  * so they can be deleted together with the activity instance.
  * Any version can later be restored as the current document.
@@ -78,7 +78,7 @@ class history {
      */
     public function get_versions(int $instanceid): array {
         global $DB;
-        return $DB->get_records('eurooffice_versions', ['instanceid' => $instanceid], 'version ASC');
+        return $DB->get_records('eurooffice_version', ['instanceid' => $instanceid], 'version ASC');
     }
 
     /**
@@ -90,7 +90,7 @@ class history {
      */
     public function get_version(int $instanceid, int $version) {
         global $DB;
-        return $DB->get_record('eurooffice_versions', ['instanceid' => $instanceid, 'version' => $version]);
+        return $DB->get_record('eurooffice_version', ['instanceid' => $instanceid, 'version' => $version]);
     }
 
     /**
@@ -150,7 +150,7 @@ class history {
             $versionfiles = $fs->get_area_files(
                 $this->context->id,
                 'mod_eurooffice',
-                'versions',
+                filesystem::FILEAREA_VERSION,
                 $version->version,
                 'itemid',
                 false
@@ -227,7 +227,7 @@ class history {
             if ($versionfile = $this->get_version_file($version)) {
                 $versionfile->delete();
             }
-            $DB->delete_records('eurooffice_versions', ['id' => $version->id]);
+            $DB->delete_records('eurooffice_version', ['id' => $version->id]);
         }
     }
 
@@ -239,7 +239,14 @@ class history {
      */
     public function get_version_file(\stdClass $version): \stored_file {
         $fs = get_file_storage();
-        $versionfiles = $fs->get_area_files($this->context->id, 'mod_eurooffice', 'versions', $version->version, 'itemid', false);
+        $versionfiles = $fs->get_area_files(
+            $this->context->id,
+            'mod_eurooffice',
+            filesystem::FILEAREA_VERSION,
+            $version->version,
+            'itemid',
+            false
+        );
         return array_pop($versionfiles);
     }
 }

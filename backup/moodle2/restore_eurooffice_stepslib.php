@@ -56,7 +56,7 @@ class restore_eurooffice_activity_structure_step extends restore_activity_struct
         $data->instanceid = $this->get_new_parentid('eurooffice');
         $data->userid = $this->get_mappingid('user', $data->userid);
 
-        $DB->insert_record('eurooffice_versions', $data);
+        $DB->insert_record('eurooffice_version', $data);
     }
 
     /**
@@ -88,7 +88,7 @@ class restore_eurooffice_activity_structure_step extends restore_activity_struct
         $this->add_related_files('mod_eurooffice', filesystem::FILEAREA_INITIAL, null);
         if ($this->get_setting_value('userinfo')) {
             $this->add_related_files('mod_eurooffice', filesystem::FILEAREA, null);
-            $this->add_related_files('mod_eurooffice', filesystem::FILEAREA_VERSIONS, null);
+            $this->add_related_files('mod_eurooffice', filesystem::FILEAREA_VERSION, null);
         }
     }
 }

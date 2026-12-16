@@ -57,7 +57,7 @@ class backup_eurooffice_activity_structure_step extends backup_activity_structur
                 ['instanceid', 'version', 'userid', 'timecreated']
             );
             $versions->add_child($version);
-            $version->set_source_table('eurooffice_versions', ['instanceid' => backup::VAR_ACTIVITYID]);
+            $version->set_source_table('eurooffice_version', ['instanceid' => backup::VAR_ACTIVITYID]);
             $eurooffice->add_child($versions);
         }
 
@@ -70,7 +70,7 @@ class backup_eurooffice_activity_structure_step extends backup_activity_structur
         $eurooffice->annotate_files('mod_eurooffice', filesystem::FILEAREA, null);
 
         if ($userinfo) {
-            $eurooffice->annotate_files('mod_eurooffice', filesystem::FILEAREA_VERSIONS, null);
+            $eurooffice->annotate_files('mod_eurooffice', filesystem::FILEAREA_VERSION, null);
         }
 
         // Return the root element (eurooffice), wrapped into standard activity structure.

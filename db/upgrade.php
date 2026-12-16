@@ -34,8 +34,8 @@ function xmldb_eurooffice_upgrade($oldversion) {
     $dbman = $DB->get_manager();
 
     if ($oldversion < 2026110500) {
-        // Define table eurooffice_versions to be created.
-        $table = new xmldb_table('eurooffice_versions');
+        // Define table eurooffice_version to be created.
+        $table = new xmldb_table('eurooffice_version');
 
         $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
         $table->add_field('instanceid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
@@ -47,7 +47,7 @@ function xmldb_eurooffice_upgrade($oldversion) {
 
         $table->add_index('instanceversion', XMLDB_INDEX_UNIQUE, ['instanceid', 'version']);
 
-        // Conditionally launch create table for eurooffice_versions.
+        // Conditionally launch create table for eurooffice_version.
         if (!$dbman->table_exists($table)) {
             $dbman->create_table($table);
         }
