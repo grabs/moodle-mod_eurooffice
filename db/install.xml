@@ -36,7 +36,6 @@
       </KEYS>
       <INDEXES>
         <INDEX NAME="instanceversion" UNIQUE="true" FIELDS="instanceid, version"/>
-        <INDEX NAME="pathnamehash" UNIQUE="false" FIELDS="pathnamehash"/>
       </INDEXES>
     </TABLE>
   </TABLES>

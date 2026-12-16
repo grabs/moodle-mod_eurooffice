@@ -6,8 +6,8 @@ Changes
 
 ### v1.1.0
 
-* Feature: Document version history. Every save stores a new version in Moodle, the version history side panel in the editor lists all versions and any version can be restored.
-* Feature: New setting "Maximum number of versions" to limit the kept versions per activity (the initial version is always kept). Identical consecutive saves no longer create duplicate versions.
+* Feature: Document version history. Every save stores a new version in Moodle. The version history side panel in the editor lists all versions and any version can be restored.
+* Feature: New setting "Maximum number of versions" to limit the kept versions per activity (the initial version is always kept).
 * Fix: Version rotation now only deletes the oldest versions instead of all versions. Versions are bound to the activity instance id and are deleted together with the activity.
 * Fix: Version restore now invalidates the access tokens of other open editors (resetcount is part of the token and incremented on restore), so concurrent editors can no longer overwrite the restored version and have to reload the document.
 * Feature: Backup/restore now includes the version history (eurooffice_version records, version files and the current document file) and the resetcount field.
