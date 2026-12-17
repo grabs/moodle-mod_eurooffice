@@ -294,6 +294,9 @@ function mod_eurooffice_output_fragment_get_editor_config($args) {
     if ($context->contextlevel !== CONTEXT_MODULE) {
         throw new \moodle_exception('Invalid context');
     }
+    require_sesskey();
+    require_capability('mod/eurooffice:view', $context);
+
     $cm = $DB->get_record('course_modules', ['id' => $context->instanceid]);
     $courseid = $cm->course;
 
@@ -316,6 +319,9 @@ function mod_eurooffice_output_fragment_get_user_infos($args) {
     if ($context->contextlevel !== CONTEXT_MODULE) {
         throw new \moodle_exception('Invalid context');
     }
+    require_sesskey();
+    require_capability('mod/eurooffice:view', $context);
+
     $cm = $DB->get_record('course_modules', ['id' => $context->instanceid]);
 
     $userids = $args['userids'] ?? 0;
@@ -338,8 +344,9 @@ function mod_eurooffice_output_fragment_get_user_infos($args) {
 function mod_eurooffice_output_fragment_get_history($args) {
     $context = $args['context'];
     if ($context->contextlevel !== CONTEXT_MODULE) {
-        throw new \moodle_exception('Invalid context');
+        throw new \moodle_exception('error_invalidcontext', 'mod_eurooffice');
     }
+    require_sesskey();
     require_capability('mod/eurooffice:addinstance', $context);
 
     $history = new history($context);
@@ -359,6 +366,7 @@ function mod_eurooffice_output_fragment_restore_version($args) {
     if ($context->contextlevel !== CONTEXT_MODULE) {
         throw new \moodle_exception('Invalid context');
     }
+    require_sesskey();
     require_capability('mod/eurooffice:addinstance', $context);
 
     $version = (int) ($args['version'] ?? 0);

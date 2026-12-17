@@ -54,14 +54,19 @@ class util {
     public static function get_instanceid(\context $context): int {
         global $DB;
 
-        static $instanceid;
-        if (empty($instanceid)) {
+        static $instanceidcache = [];
+        if (!isset($instanceidcache[$context->id])) {
             // Read the instance id directly from course_modules. get_coursemodule_from_id()
             // cannot be used here, because it joins the module instance table, which does
             // not always contain the record yet while a new activity is being created.
-            $instanceid = (int) $DB->get_field('course_modules', 'instance', ['id' => $context->instanceid], MUST_EXIST);
+            $instanceidcache[$context->id] = (int) $DB->get_field(
+                'course_modules',
+                'instance',
+                ['id' => $context->instanceid],
+                MUST_EXIST
+            );
         }
-        return $instanceid;
+        return $instanceidcache[$context->id];
     }
 
     /**

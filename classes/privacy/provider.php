@@ -25,10 +25,6 @@
 
 namespace mod_eurooffice\privacy;
 
-defined('MOODLE_INTERNAL') || die;
-
-global $CFG;
-
 use core_privacy\local\metadata\collection;
 use core_privacy\local\request\approved_contextlist;
 use core_privacy\local\request\approved_userlist;
@@ -36,7 +32,10 @@ use core_privacy\local\request\contextlist;
 use core_privacy\local\request\userlist;
 use core_privacy\local\request\core_userlist_provider;
 use core_privacy\local\metadata\provider as metadata_provider;
+use core_privacy\local\request\helper as request_helper;
+use core_privacy\local\request\writer;
 use core_privacy\local\request\plugin\provider as plugin_provider;
+use mod_eurooffice\api\filesystem;
 
 /**
  * Privacy class for requesting user data.
@@ -75,8 +74,24 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
      * @return contextlist $contextlist  the contextlist containing the list of contexts used in this plugin
      */
     public static function get_contexts_for_userid(int $userid): contextlist {
-        // We don't delete files, because they were submitted as a group. To avoid confusion, we don't export them either.
-        return new contextlist();
+        // Fetch all activity contexts.
+        $sql = "SELECT c.id
+                  FROM {context} c
+            INNER JOIN {course_modules} cm ON cm.id = c.instanceid AND c.contextlevel = :contextlevel
+            INNER JOIN {modules} m ON m.id = cm.module AND m.name = :modname
+            INNER JOIN {eurooffice} eu ON eu.id = cm.instance
+            INNER JOIN {eurooffice_version} ev ON ev.instanceid = eu.id
+                 WHERE ev.userid = :userid";
+
+        $params = [
+            'modname'       => 'eurooffice',
+            'contextlevel'  => CONTEXT_MODULE,
+            'userid'        => $userid,
+        ];
+
+        $contextlist = new contextlist();
+        $contextlist->add_from_sql($sql, $params);
+        return $contextlist;
     }
 
     /**
@@ -85,7 +100,47 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
      * @param approved_contextlist $contextlist the approved contexts to export information for
      */
     public static function export_user_data(approved_contextlist $contextlist) {
-        // We don't delete files, because they were submitted as a group. To avoid confusion, we don't export them either.
+        global $DB;
+
+        if (empty($contextlist)) {
+            return;
+        }
+
+        $user = $contextlist->get_user();
+        $userid = $user->id;
+
+        [$contextsql, $contextparams] = $DB->get_in_or_equal($contextlist->get_contextids(), SQL_PARAMS_NAMED);
+
+        $sql = "SELECT
+                    c.id AS contextid,
+                    eu.*,
+                    cm.id AS cmid
+                  FROM {context} c
+                  INNER JOIN {course_modules} cm ON cm.id = c.instanceid
+                  INNER JOIN {modules} m ON m.id = cm.module AND m.name = :modname
+                  INNER JOIN {eurooffice} eu ON eu.id = cm.instance
+                  INNER JOIN {eurooffice_version} ev ON ev.instanceid = eu.id
+                 WHERE (
+                    c.id {$contextsql}
+                )
+        ";
+        $params = [
+            'userid'  => $userid,
+            'modname' => 'eurooffice',
+        ];
+        $params += $contextparams;
+
+        $eurooffices = $DB->get_recordset_sql($sql, $params);
+        foreach ($eurooffices as $eurooffice) {
+            $context = \context::instance_by_id($eurooffice->contextid);
+
+            // Store the main forum data.
+            $data = request_helper::get_context_data($context, $user);
+            writer::with_context($context)
+                ->export_data([], $data);
+            request_helper::export_context_files($context, $user);
+        }
+        $eurooffices->close();
     }
 
     /**
@@ -94,7 +149,25 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
      * @param \context $context the specific context to delete data for
      */
     public static function delete_data_for_all_users_in_context(\context $context) {
-        // We don't delete files, because they were submitted as a group. To avoid confusion, we don't export them either.
+        global $DB;
+
+        // Check that this is a context_module.
+        if (!$context instanceof \context_module) {
+            return;
+        }
+
+        // Get the course module.
+        if (!$cm = get_coursemodule_from_id('eurooffice', $context->instanceid)) {
+            return;
+        }
+
+        // Delete the document file and the version files from the given context.
+        $fs = get_file_storage();
+        $fs->delete_area_files($context->id, 'mod_eurooffice', filesystem::FILEAREA);
+        $fs->delete_area_files($context->id, 'mod_eurooffice', filesystem::FILEAREA_VERSION);
+
+        // Delete all version records.
+        $DB->delete_records('eurooffice_version', ['instanceid' => $cm->instance]);
     }
 
     /**
@@ -103,7 +176,19 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
      * @param approved_contextlist $contextlist the approved contexts and user information to delete information for
      */
     public static function delete_data_for_user(approved_contextlist $contextlist) {
-        // We don't delete files, because they were submitted as a group. To avoid confusion, we don't export them either.
+        global $DB;
+        // We don't delete files, because they were submitted as a group. We only set the userid to 0.
+        $user = $contextlist->get_user();
+        $userid = $user->id;
+        foreach ($contextlist as $context) {
+            $cm = $DB->get_record('course_modules', ['id' => $context->instanceid]);
+            $select = 'instanceid = :instanceid AND userid = :userid';
+            $params = [
+                'instanceid' => $cm->instance,
+                'userid' => $userid,
+            ];
+            $DB->set_field_select('eurooffice_version', 'userid', 0, $select, $params);
+        }
     }
 
     /**
@@ -112,7 +197,26 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
      * @param userlist $userlist the userlist containing the list of users who have data in this context/plugin combination
      */
     public static function get_users_in_context(userlist $userlist) {
-        // We don't delete files, because they were submitted as a group. To avoid confusion, we don't export them either.
+        $context = $userlist->get_context();
+
+        if (!$context instanceof \context_module) {
+            return;
+        }
+
+        // Fetch all choice answers.
+        $sql = "SELECT ev.userid
+                  FROM {course_modules} cm
+                  JOIN {modules} m ON m.id = cm.module AND m.name = :modname
+                  JOIN {eurooffice} eu ON eu.id = cm.instance
+                  JOIN {eurooffice_version} ev ON ev.instanceid = eu.id
+                 WHERE cm.id = :cmid";
+
+        $params = [
+            'cmid'      => $context->instanceid,
+            'modname'   => 'eurooffice',
+        ];
+
+        $userlist->add_from_sql('userid', $sql, $params);
     }
 
     /**
@@ -121,6 +225,27 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
      * @param approved_userlist $userlist the approved context and user information to delete information for
      */
     public static function delete_data_for_users(approved_userlist $userlist) {
-        // We don't delete files, because they were submitted as a group. To avoid confusion, we don't export them either.
+        global $DB;
+        // We don't delete files, because they were submitted as a group. We only remove the userid from the versions.
+
+        $context = $userlist->get_context();
+
+        if (!$context instanceof \context_module) {
+            return;
+        }
+
+        $cm = get_coursemodule_from_id('eurooffice', $context->instanceid);
+
+        if (!$cm) {
+            // Only choice module will be handled.
+            return;
+        }
+
+        $userids = $userlist->get_userids();
+        [$usersql, $userparams] = $DB->get_in_or_equal($userids, SQL_PARAMS_NAMED);
+
+        $select = "instanceid = :instanceid AND userid $usersql";
+        $params = ['instanceid' => $cm->instance] + $userparams;
+        $DB->set_field_select('eurooffice_versions', 'userid', 0, $select, $params);
     }
 }

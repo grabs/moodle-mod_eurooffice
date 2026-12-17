@@ -76,7 +76,7 @@ class crypt {
         try {
             return JWT::encode($object, $this->sitesecret, $this->algorithm);
         } catch (\Exception $e) {
-            throw new \moodle_exception('JWT secret key is too short (minimum 32 characters required).', 0, $e);
+            throw new \moodle_exception('error_secrettoshort', 'mod_eurooffice');
         }
     }
 

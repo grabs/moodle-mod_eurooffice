@@ -22,12 +22,11 @@
 
     Example context (json):
     {
-        "id" : 46,
         "cmid" : 255
     }
 
 }}
-<button type="button" title="test" class="euroofficemodal btn btn-primary btn-sm me-2 px-1" data-bs-toggle="modal" data-bs-target="#euroofficemodal_{{id}}">
+<button type="button" title="{{#str}}fullscreen, mod_eurooffice{{/str}}" class="euroofficemodal btn btn-primary btn-sm me-2 px-1" data-bs-toggle="modal" data-bs-target="#euroofficemodal_{{cmid}}">
     <i class="fa fa-expand fa-lg fa-fw" aria-hidden="true"></i>
 </button>
 <div id="office-inline-anker">
@@ -37,13 +36,13 @@
     </div>
 </div>
 
-<div class="euroofficemodal modal fade" id="euroofficemodal_{{id}}">
+<div class="euroofficemodal modal fade" id="euroofficemodal_{{cmid}}">
     <div class="modal-dialog mw-100 h-100 m-0">
         <div class="modal-content h-100">
 
             <!-- Modal Header -->
             <div class="modal-header d-flex justify-content-between border-0 py-1">
-                <button type="button" class="close-button btn btn-primary btn-sm" data-bs-dismiss="modal" title="TEST" >
+                <button type="button" class="close-button btn btn-primary btn-sm" data-bs-dismiss="modal" title="{{#str}}closebuttontitle{{/str}}" >
                     <i class="fa fa-compress fa-lg" aria-hidden="true"> </i>
                 </button>
             </div>
@@ -60,7 +59,7 @@
 {{#js}}
     require(['mod_eurooffice/resizeiframe'], function(resizeiframe) {
         resizeiframe.init(15);
-        const myModal = document.querySelector('#euroofficemodal_{{id}}');
+        const myModal = document.querySelector('#euroofficemodal_{{cmid}}');
 
         myModal.addEventListener('show.bs.modal', () => {
             let officeContainer = document.querySelector('.eurooffice-inline-container');

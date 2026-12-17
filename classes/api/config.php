@@ -149,6 +149,9 @@ class config {
             'contextid' => $this->context->id,
             'pathnamehash' => $this->file->get_pathnamehash(),
             'resetcount' => $this->resetcount,
+            // Add an expiration time to the token. This is enforced automatically by the JWT library.
+            'iat' => time(),
+            'exp' => time() + DAYSECS,
         ];
         $filetoken = $this->localcrypt->get_jwt($filetokenparts);
         $callbackurl = new \moodle_url('/mod/eurooffice/callback.php', ['token' => $filetoken]);
@@ -163,10 +166,6 @@ class config {
         $document['title'] = $filename;
         $document['key'] = $this->get_file_identifier() . '_' . $this->resetcount; // A unique identifier which changes after reset.
         $document['permissions'] = $this->get_permissions();
-        $document['referenceData'] = [
-            'fileKey' => $this->get_file_identifier() . '_' . $this->resetcount, // A unique identifier.
-            'instanceId' => util::site_secret(),
-        ];
 
         // Set up configuration for the document editor.
         $editorconfig = [];
@@ -186,7 +185,7 @@ class config {
         $customization = [];
         $customization['close'] = [
             'visible' => true,
-            'text' => 'Close',
+            'text' => get_string('closebuttontitle'),
         ];
 
         // Customization to prevent showing tooltips for new features!

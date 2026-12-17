@@ -29,7 +29,7 @@ defined('MOODLE_INTERNAL') || die;
 
 if ($hassiteconfig) {
     $settings->add(
-        new admin_setting_configtext(
+        new mod_eurooffice\setting\confighttpsurl(
             'mod_eurooffice/url',
             get_string('euroofficeurl', 'mod_eurooffice'),
             get_string('euroofficeurl_help', 'mod_eurooffice'),
@@ -37,7 +37,7 @@ if ($hassiteconfig) {
         )
     );
     $settings->add(
-        new admin_setting_configtext(
+        new admin_setting_configpasswordunmask(
             'mod_eurooffice/secret',
             get_string('secret', 'mod_eurooffice'),
             get_string('secret_help', 'mod_eurooffice'),
@@ -81,7 +81,7 @@ if ($hassiteconfig) {
             'mod_eurooffice/maxversions',
             get_string('maxversions', 'mod_eurooffice'),
             get_string('maxversions_help', 'mod_eurooffice'),
-            0,
+            30,
             PARAM_INT
         )
     );

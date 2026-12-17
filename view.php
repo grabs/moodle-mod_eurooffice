@@ -38,6 +38,7 @@ $myurl = new \moodle_url('/mod/eurooffice/view.php', ['id' => $cm->id]);
 // If the content has changed and no editor is loaded this param is set to true.
 // To load the editor with the new content, we increase the resetcount and reload the page with the new resetcount set.
 if ($contentchanged) {
+    require_sesskey();
     // This operation is only allowed for users, who can edit documents.
     require_capability('mod/eurooffice:edit', $context);
     $resetcount = (int) $DB->get_field('eurooffice', 'resetcount', ['id' => $eurooffice->id]);
@@ -50,6 +51,7 @@ require_capability('mod/eurooffice:view', $context);
 
 $mycfg = get_config('mod_eurooffice');
 
+\mod_eurooffice\event\course_module_viewed::trigger_from_course_cm($course, $cm, $eurooffice);
 // Handle completion.
 $completion = new completion_info($course);
 $completion->set_module_viewed($cm);
@@ -74,7 +76,7 @@ if (!\mod_eurooffice\api\api::test_connection($mycfg->url)) {
     ];
     echo $OUTPUT->render_from_template('mod_eurooffice/content', $templatecontext);
     $courseurl = new \moodle_url('/course/view.php', ['id' => $course->id]);
-    $refreshurl = new \moodle_url($myurl, ['contentchanged' => true]);
+    $refreshurl = new \moodle_url($myurl, ['contentchanged' => true, 'sesskey' => sesskey()]);
     $PAGE->requires->js_call_amd(
         'mod_eurooffice/eurooffice_editor',
         'init',

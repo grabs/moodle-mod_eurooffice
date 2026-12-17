@@ -272,7 +272,7 @@ class filesystem {
             'filename'  => $filename,
         ];
         if (!$fs->create_file_from_storedfile($filerec, $file)) {
-            throw new \moodle_exception('error:failed_to_create_version');
+            throw new \moodle_exception('error_failed_to_create_version');
         }
 
         // Fall back to the file owner and then to the current user, so that
@@ -306,7 +306,7 @@ class filesystem {
      * @return array{currentVersion: int, history: array} The updated history data for the editor
      */
     public static function do_restore(\context $context, int $instanceid, int $version): array {
-        global $USER;
+        global $USER, $DB;
 
         $history = new history($context);
         $version = $history->get_version($instanceid, $version);
@@ -331,6 +331,7 @@ class filesystem {
             false
         );
         $document = reset($files);
+        $transaction = $DB->start_delegated_transaction();
         if ($document) {
             $document->delete();
         } else {
@@ -347,6 +348,7 @@ class filesystem {
             'timecreated' => $document->get_timecreated(),
         ];
         $newdocument = $fs->create_file_from_storedfile($filerec, $versionfile);
+        $transaction->allow_commit();
 
         // Store the restored content as a new version, so it becomes the current version
         // and the state before the restore is kept in the history.

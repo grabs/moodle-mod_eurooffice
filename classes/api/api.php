@@ -87,6 +87,7 @@ class api {
             }
             // Initialize a new curl handle for the request.
             $curl = new \curl($curlsettings);
+            $curl->setopt(['CURLOPT_SSL_VERIFYPEER' => true, 'CURLOPT_SSL_VERIFYHOST' => 2]);
         }
         return $curl;
     }
@@ -209,10 +210,20 @@ class api {
             $this->send_response(new json_response(['error' => 1], 500));
         }
 
-        // Decode the JSON request body into an associative array.
-        $this->requestdata = json_decode($this->requestbody, true);
-
+        // Check and decode the JSON request body into an associative array.
         $this->mycfg = get_config('mod_eurooffice');
+        $remote = new \mod_eurooffice\crypt($this->mycfg->secret);
+        $raw = json_decode($this->requestbody, true);
+        if ($raw === null) {
+            $this->requestdata = null;
+        } else {
+            // Check the token before using the requestdata!
+            [$payload, $err] = $remote->read_jwt($raw['token'] ?? '');
+            if ($err || !$payload) {
+                $this->send_response(new json_response(['error' => 1], 403));
+            }
+            $this->requestdata = json_decode(json_encode($payload), true);
+        }
     }
 
     /**
@@ -302,6 +313,8 @@ class api {
      * @return bool Returns true if the document was successfully saved, false otherwise.
      */
     protected function save_document_to_moodle() {
+        global $DB;
+
         // Get the download URL from the request data
         // and verify the origin of the url.
         $downloadurl = $this->requestdata['url'];
@@ -322,8 +335,12 @@ class api {
             return false;
         }
 
-        // Verify that the file's context matches the token's context.
-        if ($file->get_contextid() != $this->tokencontent->contextid) {
+        // Check the file belongs to this activity!
+        if (
+            $file->get_contextid() != $this->tokencontent->contextid
+            || $file->get_component() !== 'mod_eurooffice'
+            || $file->get_filearea() !== filesystem::FILEAREA
+        ) {
             return false;
         }
 
@@ -362,6 +379,7 @@ class api {
                 'timecreated' => $file->get_timecreated(),
             ];
 
+            $transaction = $DB->start_delegated_transaction();
             // Delete the existing file before creating a new one with updated content.
             $file->delete();
 
@@ -372,15 +390,17 @@ class api {
                 if ($newfile->get_contenthash() !== $file->get_contenthash()) {
                     filesystem::store_file_as_version($newfile, $this->userid);
                 }
+                $transaction->allow_commit();
                 return true;
             }
+            $transaction->rollback(new \moodle_exception('error_savefile', 'mod_eurooffice'));
         }
         // Return false if any condition fails.
         return false;
     }
 
     /**
-     * Sends the stored document file to the client.
+     * Sends the stored document file to the document server.
      *
      * Checks if the requesting user has edit capabilities before sending the file.
      * If the user has edit permissions, the file is sent with forced download.
@@ -394,18 +414,30 @@ class api {
         if (!$file = $fs->get_file_by_hash($this->tokencontent->pathnamehash)) {
             send_file_not_found();
         }
-        $canedit = has_any_capability(
+
+        // Check the file belongs to this activity!
+        if (
+            $file->get_contextid() != $context->id
+            || $file->get_component() !== 'mod_eurooffice'
+            || $file->get_filearea() !== filesystem::FILEAREA
+        ) {
+            send_file_not_found();
+        }
+
+        $canloaddocument = has_any_capability(
             [
                 'moodle/course:manageactivities',
                 'mod/eurooffice:edit',
+                'mod/eurooffice:view',
             ],
             $context,
             $this->userid
         );
 
-        if ($canedit) {
+        if ($canloaddocument) {
             send_stored_file($file, null, 0, true);
         }
+        send_file_not_found();
     }
 
     /**
@@ -421,7 +453,7 @@ class api {
         global $DB;
 
         if (!isset($this->tokencontent->resetcount)) {
-            return true;
+            return false;
         }
         $cmid = \context::instance_by_id($this->tokencontent->contextid)->instanceid;
         $instanceid = (int) $DB->get_field('course_modules', 'instance', ['id' => $cmid]);
@@ -433,7 +465,7 @@ class api {
     }
 
     /**
-     * Sends a stored document version file to the client.
+     * Sends a stored document version file to the document server.
      *
      * The version file is retrieved using the pathname hash stored in the token
      * content. Viewing and restoring versions requires the addinstance capability.
@@ -509,7 +541,7 @@ class api {
         $errno = $curl->get_errno();
         if ($errno !== 0 || $info['http_code'] !== 200) {
             unlink($filepath);
-            throw new \moodle_exception('error:downloadfailed');
+            throw new \moodle_exception('error_downloadfailed', 'mod_eurooffice');
         }
 
         // Has the new file some content?
