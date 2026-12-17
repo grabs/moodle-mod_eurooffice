@@ -253,12 +253,21 @@ class config {
      *               of whether the permission is granted.
      */
     public function get_permissions() {
-        $eurofficepermissions = ['print', 'download', 'edit', 'review'];
-        $permissions = [];
-        $canedit = has_capability('mod/eurooffice:edit', $this->context);
-        foreach ($eurofficepermissions as $perm) {
-            $permissions[$perm] = $canedit;
-        }
+        $canview = has_capability('mod/eurooffice:view', $this->context);
+        $canedit = has_any_capability(
+            [
+                'moodle/course:manageactivities',
+                'mod/eurooffice:edit',
+            ],
+            $this->context
+        );
+
+        $permissions = [
+            'print' => ($canview || $canedit),
+            'download' => ($canview || $canedit),
+            'review' => ($canview || $canedit),
+            'edit' => $canedit,
+        ];
 
         return $permissions;
     }
