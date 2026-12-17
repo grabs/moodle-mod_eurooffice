@@ -4,7 +4,7 @@ moodle-mod_eurooffice
 Changes
 -------
 
-### v1.1.2
+### v1.1.3
 
 * Fix: Local JWT signing secret sent to every viewer's browser in editor config.
 * Fix: Document-server callback body is not authenticated.
