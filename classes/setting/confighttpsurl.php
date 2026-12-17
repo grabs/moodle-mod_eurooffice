@@ -24,7 +24,7 @@ namespace mod_eurooffice\setting;
  * @copyright 2026 onwards Grabs EDV {@link https://www.grabs-edv.de}
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-class confighttpsurl extends \core_admin\setting\setting\configtext {
+class confighttpsurl extends \admin_setting_configtext {
     /**
      * Config httpsurl constructor
      *
