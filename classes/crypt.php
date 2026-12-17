@@ -122,6 +122,10 @@ class crypt {
             throw new \moodle_exception('invaliduserid');
         }
 
+        // Add expiration time to the user object to be used in the JWT.
+        $user->iat = time();
+        $user->exp = time() + DAYSECS;
+
         $token = $this->get_jwt((array) $user);
         return $token;
     }
