@@ -4,6 +4,22 @@ moodle-mod_eurooffice
 Changes
 -------
 
+### v1.1.2
+
+* Fix: Local JWT signing secret sent to every viewer's browser in editor config.
+* Fix: Document-server callback body is not authenticated.
+* Fix: Editor-config fragment lacks view capability check and module binding.
+* Fix: Outbound curl to document server keeps TLS peer verification off.
+* Fix: State-changing GET in view.php without sesskey.
+* Fix: Callback and avatar tokens never expire.
+* Fix: get_instanceid() caches the first instance id for every context.
+* Fix: Privacy provider declares user data but never exports or deletes it.
+* Fix: moodle_exception thrown with non-existent string identifiers.
+* Fix: Hardcoded English UI strings and undefined template variable.
+* Fix: View and index events defined but never triggered.
+* Fix: Admin settings: shared secret shown in clear, URL not validated.
+* Fix: Read-only users cannot load documents.
+
 ### v1.1.1
 
 * Fix: In lib.php add_instance() used $data while not defined.
