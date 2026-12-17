@@ -42,6 +42,10 @@ class confighttpsurl extends \core_admin\setting\setting\configtext {
     #[\Override]
     public function validate($data) {
         if (parent::validate($data) === true) {
+            // Allow en empty setting.
+            if ($data == '') {
+                return true;
+            }
             // Check the url has a https scheme.
             $url = new \moodle_url($data);
             if (strtolower($url->get_scheme()) == 'https') {
