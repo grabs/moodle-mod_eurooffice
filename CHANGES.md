@@ -4,6 +4,20 @@ moodle-mod_eurooffice
 Changes
 -------
 
+### v1.1.4
+
+* Fix: Shared static curl instance leaks HEAD options into the document download
+* Fix: Privacy provider: wrong table in delete_data_for_users and incomplete export
+* Fix: Privacy provider: does not export version files
+* Fix: Version-history download tokens have no expiry
+* Fix: get_version_file() declares stored_file but can return null
+* Fix: Version numbers allocated with MAX()+1 race under concurrent saves
+* Fix: Missing string identifiers
+* Fix: Version restore mutates data through a read-type fragment and reuses addinstance
+* Fix: Settings form copies the live document into an unused draft area
+* Fix: Backups without user data still contain the shared document
+
+
 ### v1.1.3
 
 * Fix: Local JWT signing secret sent to every viewer's browser in editor config.
