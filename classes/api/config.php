@@ -229,7 +229,7 @@ class config {
             'config' => $config,
             'api' => $this->get_api_url(),
             // Whether the current user may see and restore the version history.
-            'canmanagehistory' => has_capability('mod/eurooffice:addinstance', $this->context),
+            'canmanagehistory' => has_capability('mod/eurooffice:manageversions', $this->context),
         ];
     }
 

@@ -73,22 +73,10 @@ class api {
      * @return \curl
      */
     public static function get_curl() {
-        static $curl;
-        if (empty($curl)) {
-            $mycfg = get_config('mod_eurooffice');
-            $curlsettings = [];
-            // If the alloweuroofficeserverexplicit setting is enabled, ignore security checks.
-            // This is needed in environments where the eurooffice server runs with a local IP address.
-            // This often happens in Docker environments or in development systems.
-            if (!empty($mycfg->alloweuroofficeserverexplicit)) {
-                $curlsettings = [
-                    'ignoresecurity' => true,
-                ];
-            }
-            // Initialize a new curl handle for the request.
-            $curl = new \curl($curlsettings);
-            $curl->setopt(['CURLOPT_SSL_VERIFYPEER' => true, 'CURLOPT_SSL_VERIFYHOST' => 2]);
-        }
+        $mycfg = get_config('mod_eurooffice');
+        $settings = !empty($mycfg->alloweuroofficeserverexplicit) ? ['ignoresecurity' => true] : [];
+        $curl = new \curl($settings);
+        $curl->setopt(['CURLOPT_SSL_VERIFYPEER' => true, 'CURLOPT_SSL_VERIFYHOST' => 2]);
         return $curl;
     }
 
@@ -487,7 +475,7 @@ class api {
             send_file_not_found();
         }
 
-        $canview = has_capability('mod/eurooffice:addinstance', $context, $this->userid);
+        $canview = has_capability('mod/eurooffice:manageversions', $context, $this->userid);
         if ($canview) {
             send_stored_file($file, null, 0, true);
         }
@@ -528,6 +516,7 @@ class api {
         $options['CURLOPT_TIMEOUT'] = static::calc_timeout($url);
         $options['CURLOPT_RETURNTRANSFER'] = true;
         $options['CURLOPT_NOBODY'] = false;
+        $options['CURLOPT_HEADER'] = false;
 
         // Initialize curl and execute the download request.
         $curl = static::get_curl();

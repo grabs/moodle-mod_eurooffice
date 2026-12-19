@@ -82,6 +82,18 @@ class history {
     }
 
     /**
+     * Get all stored versions of the given eurooffice instance related to a specific user.
+     *
+     * @param int $instanceid The id of the eurooffice instance
+     * @param int $userid The id of the user
+     * @return array The version records ordered by version number ascending
+     */
+    public function get_versions_for_user(int $instanceid, int $userid): array {
+        global $DB;
+        return $DB->get_records('eurooffice_version', ['instanceid' => $instanceid, 'userid' => $userid], 'version ASC');
+    }
+
+    /**
      * Get a single version record.
      *
      * @param int $instanceid The id of the eurooffice instance
@@ -156,6 +168,9 @@ class history {
                 false
             );
             $versionfile = array_pop($versionfiles);
+            if (!$versionfile) {
+                continue;
+            }
             $pathnamehash = $versionfile->get_pathnamehash();
             $currentversion = max($currentversion, (int) $version->version);
             $user = \core_user::get_user($version->userid);
@@ -164,6 +179,8 @@ class history {
                 'contextid'    => $this->context->id,
                 'pathnamehash' => $pathnamehash,
                 'resetcount'  => $resetcount,
+                'iat' => time(),
+                'exp' => time() + HOURSECS,
             ]);
             $versionurl = new \moodle_url('/mod/eurooffice/callback.php', [
                 'action' => 'getversion',
@@ -237,7 +254,7 @@ class history {
      * @param \stdClass $version
      * @return \stored_file|null
      */
-    public function get_version_file(\stdClass $version): \stored_file {
+    public function get_version_file(\stdClass $version): ?\stored_file {
         $fs = get_file_storage();
         $versionfiles = $fs->get_area_files(
             $this->context->id,
@@ -247,6 +264,6 @@ class history {
             'itemid',
             false
         );
-        return array_pop($versionfiles);
+        return array_pop($versionfiles) ?: null;
     }
 }

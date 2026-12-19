@@ -67,9 +67,9 @@ class backup_eurooffice_activity_structure_step extends backup_activity_structur
         // Define file annotations.
         $eurooffice->annotate_files('mod_eurooffice', 'intro', null); // This file area hasn't itemid.
         $eurooffice->annotate_files('mod_eurooffice', filesystem::FILEAREA_INITIAL, null);
-        $eurooffice->annotate_files('mod_eurooffice', filesystem::FILEAREA, null);
 
         if ($userinfo) {
+            $eurooffice->annotate_files('mod_eurooffice', filesystem::FILEAREA, null);
             $eurooffice->annotate_files('mod_eurooffice', filesystem::FILEAREA_VERSION, null);
         }
 

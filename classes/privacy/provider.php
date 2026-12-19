@@ -34,6 +34,7 @@ use core_privacy\local\request\core_userlist_provider;
 use core_privacy\local\metadata\provider as metadata_provider;
 use core_privacy\local\request\helper as request_helper;
 use core_privacy\local\request\writer;
+use core_privacy\local\request\transform;
 use core_privacy\local\request\plugin\provider as plugin_provider;
 use mod_eurooffice\api\filesystem;
 
@@ -121,7 +122,7 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
                   INNER JOIN {eurooffice} eu ON eu.id = cm.instance
                   INNER JOIN {eurooffice_version} ev ON ev.instanceid = eu.id
                  WHERE (
-                    c.id {$contextsql}
+                    c.id {$contextsql} AND ev.userid = :userid
                 )
         ";
         $params = [
@@ -136,9 +137,10 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
 
             // Store the main forum data.
             $data = request_helper::get_context_data($context, $user);
-            writer::with_context($context)
-                ->export_data([], $data);
+            writer::with_context($context)->export_data([], $data);
             request_helper::export_context_files($context, $user);
+            // Export versions.
+            static::export_files($context, $eurooffice, $user, []);
         }
         $eurooffices->close();
     }
@@ -246,6 +248,48 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
 
         $select = "instanceid = :instanceid AND userid $usersql";
         $params = ['instanceid' => $cm->instance] + $userparams;
-        $DB->set_field_select('eurooffice_versions', 'userid', 0, $select, $params);
+        $DB->set_field_select('eurooffice_version', 'userid', 0, $select, $params);
+    }
+
+    /**
+     * Fetches all of the user's files and adds them to the export
+     *
+     * @param  \context_module $context
+     * @param  \stdClass $eurooffice
+     * @param  \stdClass $user
+     * @param  array $path Current export structure path that we are exporting to.
+     * @throws \dml_exception
+     * @throws \coding_exception
+     */
+    protected static function export_files(\context_module $context, \stdClass $eurooffice, \stdClass $user, array $path) {
+        global $DB;
+
+        $history = new \mod_eurooffice\api\history($context);
+        $versions = $history->get_versions_for_user($eurooffice->id, $user->id);
+        $filebasepath = array_merge($path, [get_string('privacy:path:versionfiles', 'mod_eurooffice')]);
+        foreach ($versions as $version) {
+            $file = $history->get_version_file($version);
+            $filepath = array_merge($filebasepath, [$file->get_filename(), 'v-' . $version->version]);
+            static::export_file_metadata($context, $file, $filepath);
+            writer::with_context($context)->export_custom_file($filepath, $file->get_filename(), $file->get_content());
+        }
+    }
+
+    /**
+     * Adds the metadata of a file to the export!
+     *
+     * @param \context_module $context
+     * @param \stored_file $file
+     * @param array $path
+     * @throws \coding_exception
+     */
+    protected static function export_file_metadata(\context_module $context, \stored_file $file, array $path) {
+        // Export file's metadata!
+        $export = (object)[
+                'timecreated' => transform::datetime($file->get_timecreated()),
+                'filename' => $file->get_filename(),
+                'contenthash' => $file->get_contenthash(),
+        ];
+        writer::with_context($context)->export_data($path, $export);
     }
 }

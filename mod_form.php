@@ -62,7 +62,9 @@ class mod_eurooffice_mod_form extends moodleform_mod {
     }
 
     /**
-     * Defines forms elements
+     * Definition of the form elements
+     *
+     * @return void
      */
     public function definition() {
         $mycfg = get_config('mod_eurooffice');
@@ -113,29 +115,29 @@ class mod_eurooffice_mod_form extends moodleform_mod {
         $this->add_action_buttons();
     }
 
-    /**
-     * Prepares the form data before rendering, including file area setup.
-     *
-     * Sets up a draft file area for the module's file manager and adds the draft item ID
-     * to the form default values before passing them to the parent's set_data method.
-     *
-     * @param stdClass|array $defaultvalues The default values for the form fields
-     * @return void
-     */
-    public function set_data($defaultvalues) {
-        $defaultvalues = (object) $defaultvalues;
+    #[\Override]
+    public function validation($data, $files) {
+        global $USER;
 
-        $draftitemid = null;
-        file_prepare_draft_area(
-            $draftitemid,
-            $this->context->id,
-            'mod_eurooffice',
-            filesystem::FILEAREA,
-            0,
-            filesystem::get_filemanager_opts()
-        );
-        $defaultvalues->file = $draftitemid;
-
-        parent::set_data($defaultvalues);
+        $errors = parent::validation($data, $files);
+        // If it is a new instance, we have to check the initial filetype.
+        // If it is filesystem::FILETYPE_UPLOAD, the user must provide an uploaded file.
+        if (!$this->_instance) {
+            if ($data['initialfiletype'] == filesystem::FILETYPE_UPLOAD) {
+                // Get the draftitemid from the formdata.
+                $draftitemid = $data['initialfile_filemanager'] ?? null;
+                if (!$draftitemid) {
+                    $errors['initialfile_filemanager'] = get_string('required');
+                } else {
+                    // Check whether a draft file exists.
+                    $fs = get_file_storage();
+                    $usercontext = \context_user::instance($USER->id);
+                    if ($fs->is_area_empty($usercontext->id, 'user', 'draft', $draftitemid, true)) {
+                        $errors['initialfile_filemanager'] = get_string('required');
+                    }
+                }
+            }
+        }
+        return $errors;
     }
 }

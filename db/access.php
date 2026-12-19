@@ -56,4 +56,12 @@ $capabilities = [
             'manager'        => CAP_ALLOW,
         ],
     ],
+    'mod/eurooffice:manageversions'        => [
+        'captype'      => 'write',
+        'contextlevel' => CONTEXT_MODULE,
+        'archetypes'   => [
+            'editingteacher' => CAP_ALLOW,
+            'manager'        => CAP_ALLOW,
+        ],
+    ],
 ];

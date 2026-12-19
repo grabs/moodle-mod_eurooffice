@@ -58,9 +58,4 @@ if (!$file = $fs->get_file($context->id, 'user', 'icon', 0, '/', 'f1.jpg')) {
     }
 }
 
-if (!empty($file)) {
-    send_stored_file($file);
-} else {
-    $defaultimage = $CFG->wwwroot . '/pix/u/f1.png';
-    send_file($defaultimage, 'f1.png');
-}
+send_stored_file($file);

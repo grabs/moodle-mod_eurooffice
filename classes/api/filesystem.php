@@ -245,34 +245,51 @@ class filesystem {
 
         $context = \context::instance_by_id($file->get_contextid());
         $instanceid = util::get_instanceid($context);
-        $version = (int) $DB->get_field('eurooffice_version', 'MAX(version)', ['instanceid' => $instanceid]) + 1;
 
-        $fs = get_file_storage();
-        // Keep the original filename for all versions; the version number is
-        // stored in the itemid instead, so every version is a distinct file record.
-        $filename = $file->get_filename();
-        // Remove a leftover file with the same itemid, e.g. if the database was reset.
-        $existing = $fs->get_file(
-            $file->get_contextid(),
-            'mod_eurooffice',
-            static::FILEAREA_VERSION,
-            $version,
-            '/',
-            $filename
-        );
-        if ($existing) {
-            $existing->delete();
+        // Prevent a race condition and add a locking.
+        $timeout = 10;
+        $locktype = 'mod_eurooffice_version_increase';
+        $resouce = 'euroofficeinstance:' . $instanceid;
+        $lockfactory = \core\lock\lock_config::get_lock_factory($locktype);
+        $versionlock = $lockfactory->get_lock($resouce, $timeout, MINSECS);
+        if (!$versionlock) {
+            throw new \moodle_exception('error_failed_to_create_version', 'mod_eurooffice');
         }
-        $filerec = [
-            'contextid' => $file->get_contextid(),
-            'component' => 'mod_eurooffice',
-            'filearea'  => static::FILEAREA_VERSION,
-            'itemid'    => $version,
-            'filepath'  => '/',
-            'filename'  => $filename,
-        ];
-        if (!$fs->create_file_from_storedfile($filerec, $file)) {
-            throw new \moodle_exception('error_failed_to_create_version');
+
+        try {
+            $version = (int) $DB->get_field('eurooffice_version', 'MAX(version)', ['instanceid' => $instanceid]) + 1;
+
+            $fs = get_file_storage();
+            // Keep the original filename for all versions; the version number is
+            // stored in the itemid instead, so every version is a distinct file record.
+            $filename = $file->get_filename();
+            // Remove a leftover file with the same itemid, e.g. if the database was reset.
+            $existing = $fs->get_file(
+                $file->get_contextid(),
+                'mod_eurooffice',
+                static::FILEAREA_VERSION,
+                $version,
+                '/',
+                $filename
+            );
+            if ($existing) {
+                $existing->delete();
+            }
+            $filerec = [
+                'contextid' => $file->get_contextid(),
+                'component' => 'mod_eurooffice',
+                'filearea'  => static::FILEAREA_VERSION,
+                'itemid'    => $version,
+                'filepath'  => '/',
+                'filename'  => $filename,
+            ];
+            $versionfile = $fs->create_file_from_storedfile($filerec, $file);
+        } catch (\moodle_exception $e) {
+            $versionfile = null;
+        }
+        if (empty($versionfile)) {
+            $versionlock->release();
+            throw new \moodle_exception('error_failed_to_create_version', 'mod_eurooffice');
         }
 
         // Fall back to the file owner and then to the current user, so that
@@ -281,12 +298,20 @@ class filesystem {
         if (empty($userid)) {
             $userid = $file->get_userid() ?: ($USER->id ?? 0);
         }
-        $DB->insert_record('eurooffice_version', (object) [
-            'instanceid'   => $instanceid,
-            'version'      => $version,
-            'userid'       => (int) $userid,
-            'timecreated'  => time(),
-        ]);
+
+        try {
+            $DB->insert_record('eurooffice_version', (object) [
+                'instanceid'   => $instanceid,
+                'version'      => $version,
+                'userid'       => (int) $userid,
+                'timecreated'  => time(),
+            ]);
+        } catch (\moodle_exception $e) {
+            $versionlock->release();
+            throw $e;
+        }
+
+        $versionlock->release();
 
         $history = new history($context);
         $history->enforce_version_limit($instanceid);
